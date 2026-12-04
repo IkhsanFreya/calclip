@@ -44,9 +44,9 @@ VersionInfoCopyright=Copyright (C) 2026 CalClip Open Source
 VersionInfoProductName=CalClip.IN
 VersionInfoProductVersion=2.1.0.0
 
-; Kompresi Maksimal LZMA2 untuk Ukuran ~130-140 MB Mandiri Lengkap
+; Kompresi LZMA2 non-solid untuk menekan false-positive heuristik Windows Defender
 Compression=lzma2/normal
-SolidCompression=yes
+SolidCompression=no
 
 ; Gaya Jendela Wizard Modern
 WizardStyle=modern

@@ -26,30 +26,34 @@ Seluruh proses transkripsi, deteksi wajah, dan rendering video berjalan secara l
 
 ---
 
-## Pratinjau Antarmuka (Dark Mode)
+## Pratinjau Antarmuka (Obsidian Precision Studio — Dark & Light Mode)
 
 <p align="center">
-  <img src="docs/tangkapan-layar/v21-pratinjau-kolase.png" alt="Pratinjau Antarmuka CalClip.IN v2.1.0" width="920">
+  <img src="docs/tangkapan-layar/v21-pratinjau-kolase.png" alt="Pratinjau Antarmuka CalClip.IN v2.1.0 Obsidian Precision Studio" width="920">
 </p>
 
 <details>
-<summary><b>Klik di sini untuk melihat tangkapan layar per fitur secara terpisah</b></summary>
+<summary><b>Klik di sini untuk melihat tangkapan layar per fitur &amp; tema Terang/Gelap secara terpisah</b></summary>
 <br>
 
-| 1. Beranda — Dashboard Utama | 2. Studio Klip — Input & Analisis Video |
+| 1. Beranda — Ruang Kerja Bento (Dark Mode) | 2. Beranda — Mode Terang (Daylight Mode) |
 | :---: | :---: |
-| <img src="docs/tangkapan-layar/v21-beranda-darkmode.png" width="440" alt="Beranda Dashboard"> | <img src="docs/tangkapan-layar/v21-klip-input-darkmode.png" width="440" alt="Input Analisis Klip"> |
+| <img src="docs/tangkapan-layar/v21-beranda-darkmode.png" width="440" alt="Beranda Obsidian Dark"> | <img src="docs/tangkapan-layar/v21-beranda-lightmode.png" width="440" alt="Beranda Daylight Light"> |
 
-| 3. Editor Klip — Timeline, Pratinjau & Daftar Klip | 4. Pustaka Proyek — Riwayat Video |
+| 3. Studio Klip — Auto-Clipper 9:16 | 4. Studio Motion — Chat &amp; Pratinjau 9:16 |
 | :---: | :---: |
-| <img src="docs/tangkapan-layar/v21-studio-editor-darkmode.png" width="440" alt="Studio Editor"> | <img src="docs/tangkapan-layar/v21-riwayat-darkmode.png" width="440" alt="Pustaka Riwayat"> |
+| <img src="docs/tangkapan-layar/v21-klip-input-darkmode.png" width="440" alt="Auto-Clipper Input"> | <img src="docs/tangkapan-layar/v21-motion-darkmode.png" width="440" alt="Studio Motion"> |
 
-| 5. Layout Kamera — Mode Streamer & Facecam | 6. Teks — Word Inspector & Hook Editor |
+| 5. Pustaka Proyek — Riwayat | 6. Pengaturan AI — Deteksi Wajah &amp; Filter Kalman |
 | :---: | :---: |
-| <img src="docs/tangkapan-layar/v21-layout-facecam-darkmode.png" width="440" alt="Layout Facecam"> | <img src="docs/tangkapan-layar/v21-subtitle-preset-darkmode.png" width="440" alt="Teks Word Inspector"> |
+| <img src="docs/tangkapan-layar/v21-riwayat-darkmode.png" width="440" alt="Pustaka Riwayat"> | <img src="docs/tangkapan-layar/v21-pengaturan-darkmode.png" width="440" alt="Pengaturan AI"> |
+
+| 7. Editor Klip — Timeline, Pratinjau &amp; Daftar Klip | 8. Layout Kamera — Mode Streamer &amp; Facecam |
+| :---: | :---: |
+| <img src="docs/tangkapan-layar/v21-studio-editor-darkmode.png" width="440" alt="Studio Editor"> | <img src="docs/tangkapan-layar/v21-layout-facecam-darkmode.png" width="440" alt="Layout Facecam"> |
 
 <p align="center">
-  <b>7. Preset Animasi Subtitle</b><br>
+  <b>9. Preset Animasi Subtitle</b><br>
   <img src="docs/tangkapan-layar/v21-gaya-preset-darkmode.png" width="700" alt="Preset Subtitle">
 </p>
 
@@ -123,8 +127,9 @@ Seluruh proses transkripsi, deteksi wajah, dan rendering video berjalan secara l
 
 ### Pemasangan Menggunakan Installer Mandiri
 1. Unduh berkas resmi pada halaman **[Releases](https://github.com/IkhsanFreya/calclip/releases/latest)**:
-   - **`CalClip-v2.1-Windows-Setup.exe`** (~330 MB — Wizard Installer Mandiri Lengkap)
-   - **`CalClip-v2.1-Windows-Setup.zip`** (~330 MB — Arsip ZIP Resmi)
+   - **`CalClip-v2.1-Windows-Setup.exe`** — Wizard Installer Mandiri Lengkap (Windows 10/11 64-bit)
+   - **`CalClip-v2.1-Windows-Setup.zip`** — Arsip ZIP berisi installer `.exe`
+   - **`CalClip-v2.1-Windows-Portable.zip`** — Paket Portable tanpa pembungkus installer `.exe` (ekstrak folder lalu jalankan `jalankan-calclip.bat` atau `CalClip.exe`)
 2. Jalankan berkas installer (tidak membutuhkan hak akses Administrator / UAC).
 3. Ikuti instruksi pada wizard instalasi. Aplikasi akan otomatis terpasang dengan pintasan di Desktop dan Start Menu.
 

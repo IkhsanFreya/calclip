@@ -34,8 +34,9 @@ Silakan unduh berkas aplikasi resmi pada daftar **Assets** di bawah:
 
 | Berkas Unduhan | Format | Deskripsi |
 | :--- | :---: | :--- |
-| **[`CalClip-v2.1-Windows-Setup.exe`](https://github.com/IkhsanFreya/calclip/releases/download/v2.1.0/CalClip-v2.1-Windows-Setup.exe)** | Installer Mandiri | **Rekomendasi Utama:** Wizard instalasi satu klik untuk Windows 10 & 11 (64-bit). |
-| **[`CalClip-v2.1-Windows-Setup.zip`](https://github.com/IkhsanFreya/calclip/releases/download/v2.1.0/CalClip-v2.1-Windows-Setup.zip)** | Arsip ZIP Installer | Untuk pengguna yang membutuhkan berkas installer dalam format `.zip`. |
+| **[`CalClip-v2.1-Windows-Portable.zip`](https://github.com/IkhsanFreya/calclip/releases/download/v2.1.0/CalClip-v2.1-Windows-Portable.zip)** | Paket Portable (ZIP) | **Direkomendasikan untuk Uji Coba Cepat:** Ekstrak lalu klik `jalankan-calclip.bat` atau `CalClip.exe` (tanpa installer `.exe` yang sering memicu SmartScreen/Cloud Defender). |
+| **[`CalClip-v2.1-Windows-Setup.exe`](https://github.com/IkhsanFreya/calclip/releases/download/v2.1.0/CalClip-v2.1-Windows-Setup.exe)** | Installer Mandiri | Wizard instalasi satu klik untuk Windows 10 & 11 (64-bit). |
+| **[`CalClip-v2.1-Windows-Setup.zip`](https://github.com/IkhsanFreya/calclip/releases/download/v2.1.0/CalClip-v2.1-Windows-Setup.zip)** | Arsip ZIP Installer | Arsip `.zip` berisi berkas installer `.exe`. |
 
 > [!TIP]
 > **PEMBERITAHUAN WINDOWS SMARTSCREEN (PENERBIT TIDAK DIKENAL):**  
@@ -77,10 +78,11 @@ Silakan unduh berkas aplikasi resmi pada daftar **Assets** di bawah:
 - **Shot Transisi Otomatis**: Transisi otomatis antara layar penuh 9:16 (saat menyorot 1 pembicara) dan Split 2 Layar (saat kamera melebar memperlihatkan 2 orang pembicara).
 - **Backend Face & Speaker Clustering**: Pelacakan cerdas via endpoint `/api/deteksi-podcast` dan `/api/deteksi-facecam`.
 
-#### ⚡ Render Satuan, Unggah Lokal, & Antarmuka Minimalis
-- **Unggah Video Lokal Stabil**: Penanganan stream berkas lokal (`.mp4`, `.mov`, `.mkv`) via `/api/unggah` dengan pelacakan progres unggah dan dekoding nama berkas aman.
-- **5-Landmark & Confidence Real-Time**: Pelacakan YuNet menyuplai *confidence* per frame dan centering anatomis mata-hidung langsung ke `KalmanFilterLinear2D`.
-- **Antarmuka Minimalis Seragam**: Desain bersih konsisten di Beranda, Klip, Motion, Riwayat, dan Pengaturan (Mode Gelap & Terang, navigasi keyboard, serta dukungan aksesibilitas).
+#### ⚡ Render Satuan, Unggah Lokal, & Desain Obsidian Precision Studio
+- **Antarmuka Obsidian Precision Studio:** Pembaruan UI/UX modern di seluruh 5 halaman (`Beranda`, `Klip`, `Motion`, `Riwayat`, `Pengaturan AI`) dengan tipografi *Space Grotesk* & *Plus Jakarta Sans*, tata letak *bento* asimetris *double-bezel*, dukungan **Dark & Light Mode** kontras AA, navigasi keyboard + `:focus-visible`, dan dukungan mobile responsif.
+- **Unggah Video Lokal Stabil:** Penanganan stream berkas lokal (`.mp4`, `.mov`, `.mkv`) via `/api/unggah` dengan pelacakan progres unggah dan dekoding nama berkas aman.
+- **5-Landmark & Confidence Real-Time:** Pelacakan YuNet menyuplai *confidence* per frame dan centering anatomis mata-hidung langsung ke `KalmanFilterLinear2D`.
+- **Paket Portable ZIP (`CalClip-v2.1-Windows-Portable.zip`):** Bundel aplikasi siap jalan tanpa installer `.exe` untuk menghindari blokir heuristik unduhan `.exe` pada Windows Defender.
 - **Tombol "Render Klip Ini"**: Kemampuan merender hanya satu klip terpilih tanpa harus merender semua klip dalam daftar.
 - **Direct Download Headers**: Penanganan header HTTP `Content-Disposition: attachment` pada endpoint berkas video untuk mencegah eror unduhan browser.
 
@@ -132,20 +134,49 @@ except urllib.error.HTTPError as e:
 # 3. Cek asset apakah sudah sesuai dan unggah bila perlu
 files_to_publish = [
     'hasil-installer/CalClip-v2.1-Windows-Setup.exe',
-    'hasil-installer/CalClip-v2.1-Windows-Setup.zip'
+    'hasil-installer/CalClip-v2.1-Windows-Setup.zip',
+    'hasil-installer/CalClip-v2.1-Windows-Portable.zip',
 ]
 
-# Pastikan file zip selalu baru dan sinkron dengan installer .exe
+# Pastikan file zip selalu baru dan sinkron dengan installer .exe serta build portable terbaru
 import zipfile
-if os.path.exists('hasil-installer/CalClip-v2.1-Windows-Setup.zip'):
-    try:
-        os.remove('hasil-installer/CalClip-v2.1-Windows-Setup.zip')
-    except Exception:
-        pass
+for zname in ('hasil-installer/CalClip-v2.1-Windows-Setup.zip', 'hasil-installer/CalClip-v2.1-Windows-Portable.zip'):
+    if os.path.exists(zname):
+        try:
+            os.remove(zname)
+        except Exception:
+            pass
 
 print('Membuat arsip zip terbaru dari installer...')
 with zipfile.ZipFile('hasil-installer/CalClip-v2.1-Windows-Setup.zip', 'w', compression=zipfile.ZIP_STORED) as z:
     z.write('hasil-installer/CalClip-v2.1-Windows-Setup.exe', arcname='CalClip-v2.1-Windows-Setup.exe')
+
+print('Membuat paket Portable ZIP terbaru...')
+with zipfile.ZipFile('hasil-installer/CalClip-v2.1-Windows-Portable.zip', 'w', compression=zipfile.ZIP_DEFLATED, compresslevel=6) as zp:
+    for root_file in ('CalClip.exe', 'jalankan-calclip.bat', 'package.json'):
+        if os.path.exists(root_file):
+            zp.write(root_file, arcname=f'CalClip-Portable/{root_file}')
+    for rel_dir in ('dist', 'alat'):
+        for dirpath, dirnames, filenames in os.walk(rel_dir):
+            dirnames[:] = [d for d in dirnames if d not in ('__pycache__', '.git', 'node_modules')]
+            for fn in filenames:
+                if fn.endswith('.pyc'):
+                    continue
+                fp = os.path.join(dirpath, fn)
+                zp.write(fp, arcname=f'CalClip-Portable/{os.path.relpath(fp, ".")}')
+    for ext_dir, target_sub in (
+        (r'C:\Users\Asus ROG\AppData\Local\Programs\Studio Maliki\python', 'python'),
+        (r'C:\Users\Asus ROG\AppData\Local\Programs\Studio Maliki\bin', 'bin'),
+    ):
+        if os.path.exists(ext_dir):
+            for dirpath, dirnames, filenames in os.walk(ext_dir):
+                dirnames[:] = [d for d in dirnames if d != '__pycache__']
+                for fn in filenames:
+                    if fn.endswith('.pyc'):
+                        continue
+                    fp = os.path.join(dirpath, fn)
+                    rel = os.path.relpath(fp, ext_dir)
+                    zp.write(fp, arcname=f'CalClip-Portable/{target_sub}/{rel}')
 
 for rel_fpath in files_to_publish:
     file_path = os.path.abspath(rel_fpath)

@@ -8,6 +8,9 @@ import {
   Clock,
   Play,
   Film,
+  Mic,
+  ScanFace,
+  Layers,
 } from 'lucide-react';
 
 interface LayarBerandaProps {
@@ -51,7 +54,7 @@ export const LayarBeranda: React.FC<LayarBerandaProps> = ({
           }
         }
       } catch {
-        // Abaikan jika backend belum merespons
+        // Backend belum merespons saat inisialisasi awal
       }
 
       try {
@@ -63,7 +66,7 @@ export const LayarBeranda: React.FC<LayarBerandaProps> = ({
           }
         }
       } catch {
-        // Abaikan jika backend belum merespons
+        // Backend belum merespons
       }
     };
     fetchProyek();
@@ -76,16 +79,16 @@ export const LayarBeranda: React.FC<LayarBerandaProps> = ({
   };
 
   return (
-    <div className="flex-1 p-6 lg:p-10 overflow-y-auto bg-[#070b14] text-white">
-      <div className="max-w-5xl mx-auto space-y-8 py-2">
-        {/* Header Ruang Kerja */}
-        <header className="pb-6 border-b border-slate-800 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
-          <div className="space-y-1.5 max-w-xl">
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+    <div className="flex-1 p-6 lg:p-10 overflow-y-auto bg-[#080a0f] text-slate-100">
+      <div className="max-w-5xl mx-auto space-y-6 py-1">
+        {/* Header Workspace */}
+        <header className="pb-6 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-end sm:justify-between gap-5">
+          <div className="space-y-1.5 max-w-[65ch]">
+            <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold text-white leading-tight">
               Ruang Kerja Clip.in
             </h1>
             <p className="text-sm text-slate-400 leading-relaxed">
-              Potong video panjang menjadi format vertikal 9:16 atau susun video motion berbasis teks langsung di perangkat Anda.
+              Potong video horizontal menjadi klip vertikal 9:16 otomatis atau susun video penjelasan berbasis naskah secara lokal.
             </p>
           </div>
 
@@ -93,7 +96,7 @@ export const LayarBeranda: React.FC<LayarBerandaProps> = ({
             <button
               type="button"
               onClick={() => onBukaKlip()}
-              className="px-4 py-2.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-sm flex items-center gap-2 transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-sm flex items-center gap-2 transition-all duration-150 active:scale-[0.98]"
             >
               <Scissors className="w-4 h-4" />
               <span>Buka Auto-Clipper</span>
@@ -101,60 +104,138 @@ export const LayarBeranda: React.FC<LayarBerandaProps> = ({
             <button
               type="button"
               onClick={() => onBukaMotion()}
-              className="px-4 py-2.5 rounded-lg bg-[#0f172a] hover:bg-[#121a36] border border-slate-800 text-white font-medium text-sm flex items-center gap-2 transition-colors cursor-pointer"
+              className="studio-card px-4 py-2.5 text-slate-100 font-medium text-sm flex items-center gap-2 active:scale-[0.98]"
             >
-              <PlaySquare className="w-4 h-4 text-slate-400" />
+              <PlaySquare className="w-4 h-4 text-cyan-400" />
               <span>Buka Studio Motion</span>
             </button>
           </div>
         </header>
 
-        {/* Pintasan Alat Utama */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <button
-            type="button"
-            onClick={() => onBukaKlip()}
-            className="text-left p-5 rounded-xl bg-[#0f172a] border border-slate-800 hover:border-cyan-500/50 transition-colors cursor-pointer space-y-2"
-          >
-            <div className="flex items-center gap-2.5 text-white font-semibold text-sm">
-              <Scissors className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span>Auto-Clipper 9:16</span>
-            </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Terima tautan YouTube atau unggah berkas MP4, MOV, maupun MKV. Dilengkapi transkripsi audio dan pelacakan wajah otomatis.
-            </p>
-          </button>
+        {/* Asymmetric Machined Bento Workspace */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          {/* Primary Double-Bezel Module: Auto-Clipper 9:16 */}
+          <div className="lg:col-span-7 studio-bezel">
+            <div className="studio-core p-5 h-full flex flex-col justify-between space-y-5">
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-cyan-400/10 border border-cyan-400/25 flex items-center justify-center text-cyan-400">
+                      <Scissors className="w-4 h-4" />
+                    </div>
+                    <h2 className="font-display text-base font-bold text-white">
+                      Auto-Clipper 9:16
+                    </h2>
+                  </div>
+                  <span className="text-xs font-mono tabular-nums text-cyan-400">
+                    16:9 → 9:16
+                  </span>
+                </div>
 
-          <button
-            type="button"
-            onClick={() => onBukaMotion()}
-            className="text-left p-5 rounded-xl bg-[#0f172a] border border-slate-800 hover:border-cyan-500/50 transition-colors cursor-pointer space-y-2"
-          >
-            <div className="flex items-center gap-2.5 text-white font-semibold text-sm">
-              <PlaySquare className="w-4 h-4 text-cyan-400 shrink-0" />
-              <span>Studio Motion</span>
+                <p className="text-xs text-slate-400 leading-relaxed max-w-[60ch]">
+                  Terima tautan YouTube atau berkas MP4, MOV, dan MKV. Dilengkapi penyaringan suara, transkripsi kata per kata, pemilihan momen, serta pelacakan wajah aktif otomatis.
+                </p>
+              </div>
+
+              {/* Pipeline Architecture Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+                {[
+                  { icon: Mic, label: 'Silero VAD', sub: 'Saring Hening' },
+                  { icon: Layers, label: 'faster-whisper', sub: 'Transkrip Kata' },
+                  { icon: ScanFace, label: 'YuNet 5-LM', sub: 'Lacak Wajah' },
+                  { icon: Film, label: 'Kalman 2D', sub: 'Stabilizer Crop' },
+                ].map((stage) => {
+                  const StageIcon = stage.icon;
+                  return (
+                    <div
+                      key={stage.label}
+                      className="p-2.5 rounded-lg bg-[#141926] border border-white/[0.06] space-y-1"
+                    >
+                      <StageIcon className="w-3.5 h-3.5 text-cyan-400" />
+                      <div className="text-xs font-semibold text-slate-100 leading-tight">
+                        {stage.label}
+                      </div>
+                      <div className="text-[11px] text-slate-400 leading-tight">
+                        {stage.sub}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="pt-1 flex items-center justify-between border-t border-white/[0.06]">
+                <span className="text-xs text-slate-400">
+                  Siap untuk video lokal maupun YouTube
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onBukaKlip()}
+                  className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors pt-2"
+                >
+                  Mulai memotong
+                </button>
+              </div>
             </div>
-            <p className="text-xs text-slate-400 leading-relaxed">
-              Susun video presentasi atau cerita visual 9:16 dari naskah dan preset tata letak tanpa perlu menyusun keyframe manual.
-            </p>
-          </button>
+          </div>
+
+          {/* Secondary Module: Studio Motion */}
+          <div className="lg:col-span-5 studio-card p-5 flex flex-col justify-between space-y-5">
+            <div className="space-y-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-lg bg-white/[0.05] border border-white/[0.08] flex items-center justify-center text-cyan-400">
+                  <PlaySquare className="w-4 h-4" />
+                </div>
+                <h2 className="font-display text-base font-bold text-white">
+                  Studio Motion
+                </h2>
+              </div>
+
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Susun video animasi vertikal dari naskah singkat atau topik menggunakan suara neural bahasa Indonesia dan tata letak preset otomatis.
+              </p>
+
+              <div className="space-y-2 pt-1">
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#141926] border border-white/[0.06] text-xs">
+                  <span className="text-slate-400">Suara Narasi</span>
+                  <span className="font-medium text-slate-100">Edge-TTS (Ardi / Gadis)</span>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#141926] border border-white/[0.06] text-xs">
+                  <span className="text-slate-400">Renderer Adegan</span>
+                  <span className="font-medium text-slate-100">Remotion 9:16</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between">
+              <span className="text-xs text-slate-400 tabular-nums">
+                {motionCount} proyek motion tersimpan
+              </span>
+              <button
+                type="button"
+                onClick={() => onBukaMotion()}
+                className="text-xs font-semibold text-cyan-400 hover:text-cyan-300 transition-colors"
+              >
+                Buka studio
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Proyek Terbaru & Status Mesin */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        {/* Bottom Asymmetric Grid: Recent Projects (8 cols) + System Telemetry (4 cols) */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Proyek Terbaru */}
-          <section className="lg:col-span-2 bg-[#0f172a] border border-slate-800 rounded-xl p-5 space-y-4">
+          <section className="lg:col-span-8 studio-card p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Film className="w-4 h-4 text-cyan-400" />
-                <h2 className="text-sm font-semibold text-white">Proyek Terbaru</h2>
+                <h2 className="font-display text-sm font-bold text-white">Proyek Terbaru</h2>
               </div>
               <button
                 type="button"
                 onClick={() => onBukaKlip()}
-                className="text-xs text-cyan-400 hover:underline font-medium cursor-pointer"
+                className="text-xs text-cyan-400 hover:underline font-medium"
               >
-                Lihat di editor
+                Buka di editor
               </button>
             </div>
 
@@ -165,15 +246,15 @@ export const LayarBeranda: React.FC<LayarBerandaProps> = ({
                     key={p.nama}
                     type="button"
                     onClick={() => onBukaKlip(p.nama)}
-                    className="w-full text-left p-3 rounded-lg bg-[#080d1a] border border-slate-800 hover:border-cyan-500/50 transition-colors cursor-pointer group flex items-center gap-3"
+                    className="w-full text-left p-3 rounded-lg bg-[#141926] border border-white/[0.06] hover:border-cyan-400/50 transition-colors group flex items-center gap-3"
                   >
-                    <div className="w-16 h-11 rounded bg-slate-900 border border-slate-800 overflow-hidden relative shrink-0 flex items-center justify-center">
+                    <div className="w-16 h-11 rounded bg-slate-900 border border-white/[0.08] overflow-hidden relative shrink-0 flex items-center justify-center">
                       {p.gambar ? (
                         <img src={p.gambar} alt={p.judul || p.nama} className="w-full h-full object-cover" />
                       ) : (
-                        <Film className="w-4 h-4 text-slate-500" />
+                        <Film className="w-4 h-4 text-slate-400" />
                       )}
-                      <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
+                      <div className="absolute inset-0 bg-black/45 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity">
                         <Play className="w-3.5 h-3.5 text-white" />
                       </div>
                     </div>
@@ -181,7 +262,7 @@ export const LayarBeranda: React.FC<LayarBerandaProps> = ({
                       <div className="text-xs font-semibold text-white truncate">
                         {p.judul || p.nama}
                       </div>
-                      <div className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5 tabular-nums">
+                      <div className="text-[11px] text-slate-400 flex items-center gap-1.5 mt-0.5 font-mono tabular-nums">
                         <span>{p.jumlah || 0} klip</span>
                         <span aria-hidden="true">/</span>
                         <span>{formatDurasi(p.durasi || 0)}</span>
@@ -191,13 +272,18 @@ export const LayarBeranda: React.FC<LayarBerandaProps> = ({
                 ))}
               </div>
             ) : (
-              <div className="py-8 text-center space-y-2 border border-dashed border-slate-800 rounded-lg">
-                <Clock className="w-7 h-7 text-slate-500 mx-auto" />
-                <div className="text-xs text-slate-400">Belum ada proyek yang tersimpan.</div>
+              <div className="py-8 px-4 text-center space-y-2 border border-dashed border-white/[0.1] rounded-lg bg-[#141926]/50">
+                <Clock className="w-6 h-6 text-slate-400 mx-auto" />
+                <div className="text-xs font-medium text-slate-200">
+                  Belum ada proyek klip tersimpan.
+                </div>
+                <p className="text-xs text-slate-400 max-w-sm mx-auto">
+                  Seret berkas video MP4, MOV, atau MKV di Auto-Clipper untuk memulai pemotongan pertama Anda.
+                </p>
                 <button
                   type="button"
                   onClick={() => onBukaKlip()}
-                  className="text-xs text-cyan-400 hover:underline font-medium cursor-pointer"
+                  className="inline-block pt-1 text-xs text-cyan-400 hover:underline font-semibold"
                 >
                   Buat proyek klip pertama
                 </button>
@@ -205,29 +291,36 @@ export const LayarBeranda: React.FC<LayarBerandaProps> = ({
             )}
           </section>
 
-          {/* Status Mesin */}
-          <section className="bg-[#0f172a] border border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-4">
+          {/* Status Sistem */}
+          <section className="lg:col-span-4 studio-card p-5 flex flex-col justify-between space-y-4">
             <div className="space-y-3">
               <div className="flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-cyan-400" />
-                <h2 className="text-sm font-semibold text-white">Status Sistem</h2>
+                <h2 className="font-display text-sm font-bold text-white">Status Sistem</h2>
               </div>
 
               <div className="space-y-2">
-                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#080d1a] border border-slate-800 text-xs">
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#141926] border border-white/[0.06] text-xs">
                   <span className="text-slate-400">Mesin AI</span>
-                  <span className="font-medium text-white capitalize">{aiProvider}</span>
+                  <span className="font-semibold text-white capitalize">{aiProvider}</span>
                 </div>
-                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#080d1a] border border-slate-800 text-xs">
-                  <span className="text-slate-400">Transkripsi</span>
-                  <span className="font-medium text-emerald-400 flex items-center gap-1">
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#141926] border border-white/[0.06] text-xs">
+                  <span className="text-slate-400">ASR &amp; VAD</span>
+                  <span className="font-medium text-emerald-400 flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
-                    <span>Whisper</span>
+                    <span>Whisper + Silero</span>
                   </span>
                 </div>
-                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#080d1a] border border-slate-800 text-xs">
-                  <span className="text-slate-400">Renderer Video</span>
-                  <span className="font-medium text-emerald-400 flex items-center gap-1">
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#141926] border border-white/[0.06] text-xs">
+                  <span className="text-slate-400">Pelacakan</span>
+                  <span className="font-medium text-emerald-400 flex items-center gap-1.5">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>YuNet &amp; Kalman</span>
+                  </span>
+                </div>
+                <div className="flex items-center justify-between p-2.5 rounded-lg bg-[#141926] border border-white/[0.06] text-xs">
+                  <span className="text-slate-400">Encoder Video</span>
+                  <span className="font-medium text-emerald-400 flex items-center gap-1.5">
                     <CheckCircle2 className="w-3.5 h-3.5" />
                     <span>FFmpeg &amp; Node</span>
                   </span>
@@ -235,10 +328,10 @@ export const LayarBeranda: React.FC<LayarBerandaProps> = ({
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400 tabular-nums">
+            <div className="pt-3 border-t border-white/[0.06] flex items-center justify-between text-xs text-slate-400 font-mono tabular-nums">
               <span className="flex items-center gap-1.5">
                 <HardDrive className="w-3.5 h-3.5 text-slate-400" />
-                <span>{klipCount} proyek klip, {motionCount} motion</span>
+                <span>{klipCount} klip · {motionCount} motion</span>
               </span>
             </div>
           </section>

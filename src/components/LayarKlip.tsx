@@ -3032,160 +3032,164 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
   }, [togglePlayPause, handleSplitClipAtPlayhead]);
 
   return (
-    <div className="flex-1 min-h-0 p-6 lg:p-10 overflow-y-auto bg-[#070b14] text-white">
-      <div className="max-w-5xl mx-auto space-y-6 py-2">
+    <div className="flex-1 min-h-0 p-6 lg:p-10 overflow-y-auto bg-[#080a0f] text-slate-100">
+      <div className="max-w-5xl mx-auto space-y-6 py-1">
         {/* ============================================================== */}
         {/* 1. INITIAL / DROPDOWN INPUT VIEW (When no results analyzed)     */}
         {/* ============================================================== */}
         {!hasResults && (
           <div className="space-y-6 animate-fadeIn">
             {/* Header */}
-            <header className="pb-5 border-b border-slate-800 space-y-1.5">
-              <h1 className="text-2xl font-bold tracking-tight text-white">
+            <header className="pb-5 border-b border-white/[0.08] space-y-1.5">
+              <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold text-white leading-tight">
                 Auto-Clipper 9:16
               </h1>
-              <p className="text-sm text-slate-400 leading-relaxed">
+              <p className="text-sm text-slate-400 leading-relaxed max-w-[65ch]">
                 Tempel tautan YouTube atau pilih berkas video dari laptop untuk dipotong otomatis menjadi format vertikal.
               </p>
             </header>
 
-            {/* Dropzone */}
-            <div
-              onDragOver={(e) => { e.preventDefault(); setIsDraggingFile(true); }}
-              onDragLeave={(e) => { e.preventDefault(); setIsDraggingFile(false); }}
-              onDrop={(e) => {
-                e.preventDefault();
-                setIsDraggingFile(false);
-                if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-                  handleLocalVideoSelected(e.dataTransfer.files[0]);
-                }
-              }}
-              className={`relative border border-dashed rounded-xl p-5 transition-colors duration-150 ${
-                isDraggingFile
-                  ? 'border-cyan-400 bg-cyan-400/10'
-                  : 'border-slate-800 bg-[#0f172a] hover:border-cyan-500/50'
-              }`}
-            >
-              {/* Upper Section: Upload Icon Box + Text Header */}
+            {/* Machined Dropzone Bezel */}
+            <div className="studio-bezel">
               <div
-                onClick={() => fileInputRef.current?.click()}
-                className="flex items-center gap-3.5 mb-4 cursor-pointer group"
-              >
-                <div className="w-11 h-11 rounded-lg bg-[#080d1a] text-cyan-400 flex items-center justify-center shrink-0 border border-slate-800 group-hover:border-cyan-500/50 transition-colors">
-                  <Upload className="w-5 h-5" />
-                </div>
-                <div className="space-y-0.5">
-                  <div className="text-sm font-semibold text-white group-hover:text-cyan-300 transition-colors">
-                    Seret video ke sini
-                  </div>
-                  <div className="text-xs text-slate-400">
-                    atau tempel tautan YouTube di bawah (mp4, mov, mkv)
-                  </div>
-                </div>
-              </div>
-
-              {/* Hidden File Input */}
-              <input
-                type="file"
-                ref={fileInputRef}
-                onChange={(e) => {
-                  if (e.target.files && e.target.files[0]) {
-                    const file = e.target.files[0];
-                    e.target.value = '';
-                    handleLocalVideoSelected(file);
+                onDragOver={(e) => { e.preventDefault(); setIsDraggingFile(true); }}
+                onDragLeave={(e) => { e.preventDefault(); setIsDraggingFile(false); }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsDraggingFile(false);
+                  if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+                    handleLocalVideoSelected(e.dataTransfer.files[0]);
                   }
                 }}
-                accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.mkv,.mov,.mp4,.webm"
-                className="hidden"
-              />
-
-              {/* Lower Section: Unified Input Bar */}
-              <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-1.5 pl-3.5 rounded-lg bg-[#080d1a] border border-slate-800 transition-colors focus-within:border-cyan-400">
-                <input
-                  type="text"
-                  value={youtubeInput}
-                  onChange={(e) => setYoutubeInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleCariMomen()}
-                  placeholder="https://youtube.com/watch?v=... atau pilih berkas video"
-                  className="flex-1 bg-transparent border-none text-sm text-white placeholder:text-slate-500 focus:outline-none min-w-[160px]"
-                />
-
+                className={`relative border border-dashed rounded-xl p-5 transition-colors duration-150 ${
+                  isDraggingFile
+                    ? 'border-cyan-400 bg-cyan-400/10'
+                    : 'border-white/[0.12] bg-[#0e121b] hover:border-cyan-400/50'
+                }`}
+              >
+                {/* Upper Section: Upload Icon Box + Text Header */}
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadProgressPct !== null || pipelineState === 'running'}
-                  className="px-3.5 py-2 rounded-lg border border-slate-800 bg-[#0f172a] hover:bg-[#121a36] text-slate-200 text-xs font-medium transition-colors shrink-0 disabled:opacity-50"
+                  className="w-full text-left flex items-center gap-3.5 mb-4 cursor-pointer group rounded-lg"
                 >
-                  Pilih file
+                  <div className="w-11 h-11 rounded-lg bg-[#141926] text-cyan-400 flex items-center justify-center shrink-0 border border-white/[0.08] group-hover:border-cyan-400/50 transition-colors">
+                    <Upload className="w-5 h-5" />
+                  </div>
+                  <div className="space-y-0.5">
+                    <div className="text-sm font-semibold text-white group-hover:text-cyan-300 transition-colors">
+                      Seret video ke sini atau klik untuk memilih
+                    </div>
+                    <div className="text-xs text-slate-400">
+                      Mendukung MP4, MOV, MKV, maupun tautan YouTube langsung
+                    </div>
+                  </div>
                 </button>
 
-                <button
-                  type="button"
-                  onClick={() => handleCariMomen()}
-                  disabled={pipelineState === 'running' || uploadProgressPct !== null}
-                  className="px-4 py-2 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-semibold transition-colors flex items-center gap-1.5 shrink-0 disabled:opacity-50"
-                >
-                  {uploadProgressPct !== null ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Mengunggah {uploadProgressPct}%</span>
-                    </>
-                  ) : pipelineState === 'running' ? (
-                    <>
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                      <span>Menganalisis...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Zap className="w-3.5 h-3.5 fill-current" />
-                      <span>Cari momen</span>
-                    </>
-                  )}
-                </button>
-              </div>
+                {/* Hidden File Input */}
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files[0]) {
+                      const file = e.target.files[0];
+                      e.target.value = '';
+                      handleLocalVideoSelected(file);
+                    }
+                  }}
+                  accept="video/mp4,video/webm,video/quicktime,video/x-matroska,.mkv,.mov,.mp4,.webm"
+                  className="hidden"
+                />
 
-              {uploadProgressPct !== null && (
-                <div className="mt-3 px-2 space-y-1">
-                  <div className="flex justify-between text-[11px] font-mono text-cyan-300">
-                    <span>Menyalin video lokal ke server Clip.in...</span>
-                    <span>{uploadProgressPct}%</span>
-                  </div>
-                  <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                    <div
-                      className="h-full bg-cyan-400 transition-all duration-150"
-                      style={{ width: `${uploadProgressPct}%` }}
-                    />
-                  </div>
-                </div>
-              )}
+                {/* Lower Section: Unified Input Bar */}
+                <div className="flex flex-wrap sm:flex-nowrap items-center gap-2 p-1.5 pl-3.5 rounded-lg bg-[#141926] border border-white/[0.08] transition-colors focus-within:border-cyan-400">
+                  <input
+                    type="text"
+                    value={youtubeInput}
+                    onChange={(e) => setYoutubeInput(e.target.value)}
+                    onKeyDown={(e) => e.key === 'Enter' && handleCariMomen()}
+                    placeholder="https://youtube.com/watch?v=... atau pilih berkas video"
+                    aria-label="Tautan YouTube atau nama file video"
+                    className="flex-1 bg-transparent border-none text-sm text-white placeholder:text-slate-400 focus:outline-none min-w-[160px]"
+                  />
 
-              {klipErrorMsg && (
-                <div className="mt-3 px-3.5 py-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between gap-2">
-                  <span className="font-mono break-all">{klipErrorMsg}</span>
                   <button
                     type="button"
-                    onClick={() => setKlipErrorMsg('')}
-                    className="text-rose-200 hover:text-white shrink-0 font-bold px-1"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadProgressPct !== null || pipelineState === 'running'}
+                    className="px-3.5 py-2 rounded-lg border border-white/[0.1] bg-[#0e121b] hover:bg-white/[0.06] text-slate-200 text-xs font-medium transition-colors shrink-0 disabled:opacity-50"
                   >
-                    ✕
+                    Pilih file
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => handleCariMomen()}
+                    disabled={pipelineState === 'running' || uploadProgressPct !== null}
+                    className="px-4 py-2 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-semibold transition-all flex items-center gap-1.5 shrink-0 disabled:opacity-50 active:scale-[0.98]"
+                  >
+                    {uploadProgressPct !== null ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span className="tabular-nums">Mengunggah {uploadProgressPct}%</span>
+                      </>
+                    ) : pipelineState === 'running' ? (
+                      <>
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        <span>Menganalisis...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Zap className="w-3.5 h-3.5 fill-current" />
+                        <span>Cari momen</span>
+                      </>
+                    )}
                   </button>
                 </div>
-              )}
+
+                {uploadProgressPct !== null && (
+                  <div className="mt-3 px-1 space-y-1">
+                    <div className="flex justify-between text-[11px] font-mono tabular-nums text-cyan-300">
+                      <span>Menyalin video lokal ke server Clip.in...</span>
+                      <span>{uploadProgressPct}%</span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
+                      <div
+                        className="h-full bg-cyan-400 transition-all duration-150"
+                        style={{ width: `${uploadProgressPct}%` }}
+                      />
+                    </div>
+                  </div>
+                )}
+
+                {klipErrorMsg && (
+                  <div className="mt-3 px-3.5 py-2.5 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs flex items-center justify-between gap-2">
+                    <span className="font-mono break-all">{klipErrorMsg}</span>
+                    <button
+                      type="button"
+                      onClick={() => setKlipErrorMsg('')}
+                      className="text-rose-200 hover:text-white shrink-0 font-bold px-1"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Two Configuration Columns */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               {/* Mesin AI Card */}
-              <div className="rounded-xl p-5 bg-[#0f172a] border border-slate-800 space-y-4">
+              <div className="studio-card p-5 space-y-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-white">
                   <Cpu className="w-4 h-4 text-cyan-400" />
-                  <span>Mesin AI</span>
+                  <h2 className="font-display text-sm font-bold text-white">Mesin AI</h2>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
+                  <div className="flex items-center justify-between text-xs text-slate-300">
                     <span>Pemilih momen</span>
-                    <span className="text-[11px] text-slate-400">Siap</span>
+                    <span className="text-[11px] text-emerald-400 font-medium">Siap</span>
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                     {[
@@ -3201,7 +3205,7 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
                         className={`text-center text-xs rounded-lg py-2 px-2 transition-colors truncate ${
                           momentSelector === opt.id
                             ? 'bg-cyan-400 text-slate-950 font-semibold border border-cyan-400'
-                            : 'border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 bg-[#080d1a]'
+                            : 'border border-white/[0.08] text-slate-300 hover:text-white hover:border-white/20 bg-[#141926]'
                         }`}
                         title={opt.label}
                       >
@@ -3212,7 +3216,7 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
+                  <div className="flex items-center justify-between text-xs text-slate-300">
                     <span>Akurasi transkrip</span>
                     <span className="text-[11px] text-slate-400">Makin akurat, makin lama</span>
                   </div>
@@ -3229,7 +3233,7 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
                         className={`text-center text-xs rounded-lg py-2 px-2 transition-colors truncate ${
                           transcriptAccuracy === acc.id
                             ? 'bg-cyan-400 text-slate-950 font-semibold border border-cyan-400'
-                            : 'border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 bg-[#080d1a]'
+                            : 'border border-white/[0.08] text-slate-300 hover:text-white hover:border-white/20 bg-[#141926]'
                         }`}
                       >
                         {acc.label}
@@ -3239,19 +3243,19 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
                 </div>
 
                 <p className="text-xs text-slate-400 leading-relaxed pt-0.5">
-                  Mode lokal memakai rumus: heatmap YouTube, energi suara, kepadatan kata, dan kata pembuka. Judul diambil dari kalimat awal.
+                  Mode lokal menilai kepadatan kata, pembuka kalimat, pertanyaan, energi suara, dan heatmap YouTube tanpa API key.
                 </p>
               </div>
 
               {/* Atur Klip Card */}
-              <div className="rounded-xl p-5 bg-[#0f172a] border border-slate-800 space-y-4">
+              <div className="studio-card p-5 space-y-4">
                 <div className="flex items-center gap-2 text-sm font-semibold text-white">
                   <Sliders className="w-4 h-4 text-cyan-400" />
-                  <span>Atur klip</span>
+                  <h2 className="font-display text-sm font-bold text-white">Atur Klip</h2>
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-xs text-slate-400">Durasi per klip</div>
+                  <div className="text-xs text-slate-300">Durasi per klip</div>
                   <div className="grid grid-cols-3 gap-1.5">
                     {[
                       { id: '15', label: '± 15 dtk' },
@@ -3265,7 +3269,7 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
                         className={`text-center text-xs rounded-lg py-2 px-2 transition-colors truncate tabular-nums ${
                           clipDuration === dur.id
                             ? 'bg-cyan-400 text-slate-950 font-semibold border border-cyan-400'
-                            : 'border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 bg-[#080d1a]'
+                            : 'border border-white/[0.08] text-slate-300 hover:text-white hover:border-white/20 bg-[#141926]'
                         }`}
                       >
                         {dur.label}
@@ -3275,36 +3279,40 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span>Cari momen tertentu</span>
+                  <div className="flex items-center justify-between text-xs text-slate-300">
+                    <label htmlFor="custom-prompt-input">Cari momen tertentu</label>
                     <span className="text-[11px] text-slate-400">Opsional</span>
                   </div>
                   <input
+                    id="custom-prompt-input"
                     type="text"
                     value={customPrompt}
                     onChange={(e) => setCustomPrompt(e.target.value)}
-                    placeholder="mis. momen lucu, tips praktis, cerita sedih"
-                    className="w-full bg-[#080d1a] border border-slate-800 rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+                    placeholder="mis. momen lucu, tips praktis, penjelasan inti"
+                    className="w-full bg-[#141926] border border-white/[0.08] rounded-lg px-3 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-cyan-400"
                   />
                 </div>
 
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span>Jumlah klip</span>
-                    <span className="text-cyan-400 font-semibold tabular-nums">{clipCount} klip</span>
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-xs text-slate-300">
+                    <label htmlFor="clip-count-range">Jumlah klip</label>
+                    <span className="text-cyan-400 font-mono font-semibold tabular-nums">{clipCount} klip</span>
                   </div>
                   <input
+                    id="clip-count-range"
                     type="range"
                     min="1"
                     max="10"
                     value={clipCount}
+                    aria-label="Jumlah klip"
+                    aria-valuetext={`${clipCount} klip`}
                     onChange={(e) => setClipCount(parseInt(e.target.value))}
-                    className="w-full h-1.5 bg-slate-800 rounded-lg appearance-none cursor-pointer accent-cyan-400"
+                    className="w-full h-6"
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="text-xs text-slate-400">Bagian yang dianalisis</div>
+                  <div className="text-xs text-slate-300">Bagian yang dianalisis</div>
                   <div className="grid grid-cols-2 gap-1.5">
                     {[
                       { id: 'semua', label: 'Seluruh video' },
@@ -3317,7 +3325,7 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
                         className={`text-center text-xs rounded-lg py-2 px-2 transition-colors truncate ${
                           analysisScope === scope.id
                             ? 'bg-cyan-400 text-slate-950 font-semibold border border-cyan-400'
-                            : 'border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 bg-[#080d1a]'
+                            : 'border border-white/[0.08] text-slate-300 hover:text-white hover:border-white/20 bg-[#141926]'
                         }`}
                       >
                         {scope.label}
@@ -3327,9 +3335,9 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
-                    <span>Bahasa video & subtitle</span>
-                    <span className="text-[11px] text-cyan-400">Whisper</span>
+                  <div className="flex items-center justify-between text-xs text-slate-300">
+                    <span>Bahasa video &amp; subtitle</span>
+                    <span className="text-[11px] text-cyan-400">faster-whisper</span>
                   </div>
                   <div className="grid grid-cols-3 gap-1.5">
                     {[
@@ -3344,7 +3352,7 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
                         className={`text-center text-xs rounded-lg py-2 px-2 transition-colors truncate ${
                           selectedLanguage === lang.id
                             ? 'bg-cyan-400 text-slate-950 font-semibold border border-cyan-400'
-                            : 'border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 bg-[#080d1a]'
+                            : 'border border-white/[0.08] text-slate-300 hover:text-white hover:border-white/20 bg-[#141926]'
                         }`}
                       >
                         {lang.label}
@@ -3354,7 +3362,7 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs text-slate-400">
+                  <div className="flex items-center justify-between text-xs text-slate-300">
                     <span>Sumber subtitle</span>
                     <span className="text-[11px] text-slate-400">.srt sendiri = lewati transkripsi</span>
                   </div>
@@ -3370,7 +3378,7 @@ export const LayarKlip: React.FC<LayarKlipProps> = ({
                         className={`text-center text-xs rounded-lg py-2 px-2 transition-colors truncate ${
                           subtitleSource === sub.id
                             ? 'bg-cyan-400 text-slate-950 font-semibold border border-cyan-400'
-                            : 'border border-slate-800 text-slate-300 hover:text-white hover:border-slate-700 bg-[#080d1a]'
+                            : 'border border-white/[0.08] text-slate-300 hover:text-white hover:border-white/20 bg-[#141926]'
                         }`}
                       >
                         {sub.label}

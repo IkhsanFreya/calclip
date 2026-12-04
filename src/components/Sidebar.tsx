@@ -92,193 +92,191 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      <aside className="hidden md:flex w-[232px] bg-[#07090f] border-r border-[#1f2738] flex-col justify-between shrink-0 select-none min-h-screen">
+      <aside className="hidden md:flex w-[236px] bg-[#0b0e16] border-r border-white/[0.08] flex-col justify-between shrink-0 select-none min-h-screen">
       {/* Brand & Navigation */}
       <div className="p-3.5 space-y-5">
         {/* App Brand Header */}
         <button
           type="button"
-          className="w-full flex flex-col items-center justify-center text-center px-2 py-2 cursor-pointer rounded-lg"
+          className="w-full flex items-center gap-3 px-2.5 py-2 cursor-pointer rounded-lg hover:bg-white/[0.04] transition-colors text-left"
           onClick={() => onSelectView('beranda')}
         >
           <img
             src="/logo.png"
             alt="Clip.in"
-            className="dark-logo h-11 w-11 object-contain"
+            className="dark-logo h-9 w-9 object-contain shrink-0"
           />
           <img
             src="/logo-light.png"
             alt="Clip.in"
-            className="light-logo h-11 w-11 object-contain"
+            className="light-logo h-9 w-9 object-contain shrink-0"
           />
-          <div className="mt-1.5 text-center leading-tight">
-            <div className="font-bold text-base text-white tracking-tight flex items-center justify-center gap-0.5 brand-text">
-              <span>Clip<span className="text-cyan-400">.in</span></span>
+          <div className="min-w-0">
+            <div className="font-display font-bold text-base text-white tracking-tight brand-text leading-none">
+              Clip<span className="text-cyan-400">.in</span>
+            </div>
+            <div className="text-[11px] text-slate-400 mt-1 leading-none">
+              Studio v2.1
             </div>
           </div>
         </button>
 
         {/* Main Nav Items */}
-        <nav className="space-y-1">
-          <button
-            onClick={() => onSelectView('beranda')}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all ${
-              currentView === 'beranda'
-                ? 'bg-[#0d1f33] border border-cyan-500/40 text-cyan-300 font-bold shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40 font-medium'
-            }`}
-          >
-            <LayoutDashboard className="w-4 h-4" />
-            <span>Beranda</span>
-          </button>
-
-          <button
-            onClick={() => onSelectView('klip')}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all ${
-              currentView === 'klip'
-                ? 'bg-[#0d1f33] border border-cyan-500/40 text-cyan-300 font-bold shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40 font-medium'
-            }`}
-          >
-            <Scissors className="w-4 h-4" />
-            <span>Klip</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onSelectView('motion')}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-colors cursor-pointer ${
-              currentView === 'motion'
-                ? 'bg-[#0d1f33] border border-cyan-500/40 text-cyan-300 font-bold shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40 font-medium'
-            }`}
-          >
-            <PlaySquare className="w-4 h-4" />
-            <span>Motion</span>
-          </button>
+        <nav aria-label="Menu utama" className="space-y-1">
+          {[
+            { id: 'beranda' as MainView, label: 'Beranda', icon: LayoutDashboard },
+            { id: 'klip' as MainView, label: 'Klip', icon: Scissors },
+            { id: 'motion' as MainView, label: 'Motion', icon: PlaySquare },
+          ].map((nav) => {
+            const NavIcon = nav.icon;
+            const active = currentView === nav.id;
+            return (
+              <button
+                key={nav.id}
+                type="button"
+                onClick={() => onSelectView(nav.id)}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] transition-colors duration-150 ${
+                  active
+                    ? 'bg-[#141926] border border-cyan-400/40 text-cyan-300 font-semibold'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] border border-transparent font-medium'
+                }`}
+              >
+                <NavIcon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-400' : ''}`} />
+                <span>{nav.label}</span>
+              </button>
+            );
+          })}
         </nav>
 
         {/* Pustaka Section */}
-        <div className="space-y-1 pt-2">
-          <div className="px-3.5 text-[10px] font-mono text-slate-500 uppercase tracking-widest">
-            pustaka
+        <div className="space-y-1 pt-2 border-t border-white/[0.06]">
+          <div className="px-3 py-1 text-[11px] font-medium text-slate-400">
+            Pustaka &amp; Sistem
           </div>
 
-          <button
-            onClick={() => onSelectView('riwayat')}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all ${
-              currentView === 'riwayat'
-                ? 'bg-[#0d1f33] border border-cyan-500/40 text-cyan-300 font-bold shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40 font-medium'
-            }`}
-          >
-            <History className="w-4 h-4" />
-            <span>Riwayat</span>
-          </button>
-
-          <button
-            onClick={() => onSelectView('pengaturan')}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all ${
-              currentView === 'pengaturan'
-                ? 'bg-[#0d1f33] border border-cyan-500/40 text-cyan-300 font-bold shadow-sm'
-                : 'text-slate-400 hover:text-white hover:bg-slate-800/40 font-medium'
-            }`}
-          >
-            <Settings className="w-4 h-4" />
-            <span>Pengaturan AI</span>
-          </button>
+          {[
+            { id: 'riwayat' as MainView, label: 'Riwayat', icon: History },
+            { id: 'pengaturan' as MainView, label: 'Pengaturan AI', icon: Settings },
+          ].map((nav) => {
+            const NavIcon = nav.icon;
+            const active = currentView === nav.id;
+            return (
+              <button
+                key={nav.id}
+                type="button"
+                onClick={() => onSelectView(nav.id)}
+                className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] transition-colors duration-150 ${
+                  active
+                    ? 'bg-[#141926] border border-cyan-400/40 text-cyan-300 font-semibold'
+                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] border border-transparent font-medium'
+                }`}
+              >
+                <NavIcon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-400' : ''}`} />
+                <span>{nav.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* Active Analysis or Render Task Widget matching Studio Maliki (screenshots 2 & 4) */}
+        {/* Active Analysis or Render Task Widget */}
         {isAnalyzing && (
           <div
+            role="button"
+            tabIndex={0}
             onClick={() => {
               if (statusTitle?.toLowerCase().includes('motion')) onSelectView('motion');
               else if (statusTitle?.toLowerCase().includes('komponen') || statusTitle?.toLowerCase().includes('suara')) onSelectView('pengaturan');
               else onSelectView('klip');
             }}
-            className="bg-[#0f172a]/80 backdrop-blur-md border border-cyan-500/30 rounded-xl p-3.5 space-y-2.5 mt-4 animate-fadeIn cursor-pointer hover:border-cyan-400 transition-all shadow-lg shadow-cyan-950/40"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') onSelectView('klip');
+            }}
+            className="studio-card border-cyan-500/40 p-3 space-y-2 mt-3 cursor-pointer"
           >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Loader2 className="w-3.5 h-3.5 text-cyan-400 animate-spin" />
-                <span className="text-xs font-semibold text-slate-100">
+              <div className="flex items-center gap-2 min-w-0">
+                <Loader2 className="w-3.5 h-3.5 text-cyan-400 animate-spin shrink-0" />
+                <span className="text-xs font-semibold text-slate-100 truncate">
                   {statusTitle || 'Menganalisis video'}
                 </span>
               </div>
               {onCancelAnalysis && (
                 <button
+                  type="button"
                   onClick={(e) => {
                     e.stopPropagation();
                     onCancelAnalysis();
                   }}
-                  className="text-slate-500 hover:text-rose-400 p-0.5 rounded hover:bg-slate-800/60 transition-colors"
+                  className="text-slate-400 hover:text-rose-400 p-0.5 rounded hover:bg-white/[0.06] transition-colors"
                   title="Batalkan proses"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               )}
             </div>
-            <div className="text-[11px] font-mono text-cyan-300/90 truncate">
+            <div className="text-[11px] font-mono tabular-nums text-cyan-300 truncate">
               {analysisTimeStr} • {analysisStepLabel}
             </div>
-            <div className="w-full bg-slate-800/80 h-1.5 rounded-full overflow-hidden">
-              <div className="bg-gradient-to-r from-cyan-400 to-teal-400 h-full w-4/5 rounded-full animate-pulse" />
+            <div className="w-full bg-slate-800 h-1 rounded-full overflow-hidden">
+              <div className="bg-cyan-400 h-full w-4/5 rounded-full" />
             </div>
           </div>
         )}
       </div>
 
       {/* Footer Info */}
-      <div className="p-4 space-y-3.5 border-t border-slate-800/80">
+      <div className="p-3.5 space-y-3 border-t border-white/[0.06]">
         {/* AI Mode Info */}
-        <div
+        <button
+          type="button"
           onClick={onOpenSettings}
-          className="space-y-0.5 cursor-pointer hover:opacity-80 transition-opacity"
+          className="w-full text-left p-2 rounded-lg bg-[#0e121b] border border-white/[0.06] hover:border-cyan-400/30 transition-colors space-y-1 cursor-pointer"
           title="Buka Wizard Pemasangan AI"
         >
           <div className="flex items-center gap-2">
-            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
-            <span className="text-xs font-semibold text-slate-200">{activeAi.label}</span>
+            <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
+            <span className="text-xs font-semibold text-slate-100 truncate">{activeAi.label}</span>
           </div>
-          <div className="text-[10px] text-slate-400 pl-4 leading-relaxed">
+          <div className="text-[11px] text-slate-400 leading-snug line-clamp-2">
             {activeAi.desc}
           </div>
-        </div>
+        </button>
 
         {/* Action icons */}
-        <div className="pt-2 space-y-2">
+        <div className="space-y-1">
           <button
+            type="button"
             onClick={() => {
               const next = tema === 'otomatis' ? 'gelap' : tema === 'gelap' ? 'terang' : 'otomatis';
               onGantiTema?.(next);
             }}
-            className="w-full flex items-center justify-between text-xs text-slate-400 hover:text-cyan-300 transition-colors py-1.5 px-2 rounded-lg hover:bg-slate-800/40"
+            className="w-full flex items-center justify-between text-xs text-slate-300 hover:text-white transition-colors py-1.5 px-2 rounded-lg hover:bg-white/[0.04]"
           >
             <div className="flex items-center gap-2">
               {tema === 'terang' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-cyan-400" />}
               <span className="capitalize">Tampilan: {tema || 'otomatis'}</span>
             </div>
-            <span className="text-[10px] text-cyan-400 font-mono bg-cyan-950/60 border border-cyan-800/40 px-1.5 py-0.5 rounded">Ganti</span>
+            <span className="text-[11px] text-cyan-400 font-medium px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/25">Ganti</span>
           </button>
 
           <button
+            type="button"
             onClick={() => alert('Clip.in berjalan dalam mode lokal.')}
-            className="w-full flex items-center gap-2.5 text-xs text-slate-400 hover:text-rose-400 transition-colors py-1 px-2 rounded-lg hover:bg-slate-800/40"
+            className="w-full flex items-center gap-2 text-xs text-slate-400 hover:text-rose-400 transition-colors py-1.5 px-2 rounded-lg hover:bg-white/[0.04]"
           >
             <Power className="w-3.5 h-3.5" />
             <span>Matikan Clip.in</span>
           </button>
         </div>
 
-        <div className="pt-2 text-[11px] text-slate-500 leading-tight">
-          Clip.in Studio
+        <div className="px-2 text-[11px] text-slate-400">
+          Clip.in Studio Lokal
         </div>
       </div>
     </aside>
 
       {/* Mobile Compact Header (<768px, placed after aside so desktop selectors stay primary) */}
-      <header className="md:hidden order-first w-full bg-[#07090f] border-b border-[#1f2738] px-3 py-2 flex items-center justify-between gap-2 shrink-0 select-none">
+      <header className="md:hidden order-first w-full bg-[#0b0e16] border-b border-white/[0.08] px-3 py-2 flex items-center justify-between gap-2 shrink-0 select-none">
         <button
           type="button"
           onClick={() => onSelectView('beranda')}

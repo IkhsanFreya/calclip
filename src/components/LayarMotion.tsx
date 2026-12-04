@@ -930,10 +930,10 @@ export const LayarMotion: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-h-screen motion-studio-root bg-slate-50 dark:bg-[#070b14] text-slate-800 dark:text-slate-100 flex flex-col font-sans select-none overflow-x-hidden">
+    <div className="flex-1 min-h-screen motion-studio-root bg-slate-50 dark:bg-[#080a0f] text-slate-800 dark:text-slate-100 flex flex-col font-sans select-none overflow-x-hidden">
       
       {/* ── TOP HEADER BAR ── */}
-      <header className="h-14 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#090e1a] motion-header px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
+      <header className="h-14 border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0b0e16] motion-header px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
         
         {/* Left: Project Title & Format Subtitle & Panel Toggle */}
         <div className="flex items-center gap-2 min-w-0 flex-1">
@@ -1282,7 +1282,7 @@ export const LayarMotion: React.FC = () => {
           )}
 
           {/* LEFT/CENTER PANE: CHAT STREAM & PROMPT BAR */}
-          <div className="flex-1 flex flex-col justify-between border-r border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-[#070b14] motion-chat-pane relative overflow-hidden">
+          <div className="flex-1 flex flex-col justify-between border-r border-slate-200 dark:border-white/[0.08] bg-slate-50 dark:bg-[#080a0f] motion-chat-pane relative overflow-hidden">
             
             {/* Messages Thread Container */}
             <div
@@ -1291,17 +1291,17 @@ export const LayarMotion: React.FC = () => {
             >
               {/* Clean Empty State */}
               {messages.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-center my-auto py-10 px-4 max-w-2xl mx-auto space-y-6">
+                <div className="h-full flex flex-col items-center justify-center text-center my-auto py-8 px-4 max-w-2xl mx-auto space-y-6">
                   <div className="space-y-1.5">
-                    <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                    <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
                       Buat Video Motion
                     </h2>
                     <p className="text-sm text-slate-500 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
-                      Tuliskan topik atau naskah video. Agen menyusun adegan, grafis, dan narasi suara secara otomatis.
+                      Tuliskan topik atau naskah video. Agen menyusun adegan, grafis, dan narasi suara otomatis.
                     </p>
                   </div>
 
-                  {/* 4 Flat Starter Cards */}
+                  {/* 4 Flat Studio Starter Cards */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 w-full pt-1">
                     {[
                       {
@@ -1337,16 +1337,16 @@ export const LayarMotion: React.FC = () => {
                         key={i}
                         type="button"
                         onClick={() => handleSendPrompt(card.prompt, card.styleId)}
-                        className="text-left p-4 rounded-xl bg-white dark:bg-[#0f172a] hover:bg-slate-100 dark:hover:bg-[#121a36] border border-slate-200 dark:border-slate-800 hover:border-cyan-500/50 transition-colors flex flex-col justify-between space-y-2 cursor-pointer"
+                        className="studio-card text-left p-4 flex flex-col justify-between space-y-2 cursor-pointer"
                       >
-                        <span className="text-[11px] font-medium text-cyan-600 dark:text-cyan-400">
+                        <span className="text-xs font-medium text-cyan-600 dark:text-cyan-400">
                           {card.styleBadge}
                         </span>
                         <div className="space-y-1">
                           <div className="text-xs font-semibold text-slate-900 dark:text-white">
                             {card.title}
                           </div>
-                          <div className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">
+                          <div className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
                             {card.desc}
                           </div>
                         </div>
@@ -1514,7 +1514,8 @@ export const LayarMotion: React.FC = () => {
 
             {/* ── PROMPT BAR ── */}
             <div className="p-3 sm:p-4">
-              <div className="max-w-3xl mx-auto rounded-xl bg-white dark:bg-[#0f172a] border border-slate-300 dark:border-slate-800 focus-within:border-cyan-500 transition-colors p-3 space-y-2">
+              <div className="max-w-3xl mx-auto studio-bezel">
+                <div className="studio-core p-3 space-y-2 focus-within:border-cyan-400/60 transition-colors">
                 {/* Lampiran Frame Aktif dari tombol [+ Send frame] */}
                 {attachedFrame && (
                   <div className="flex items-center justify-between px-3 py-1.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-[11px] text-cyan-300">
@@ -1834,6 +1835,7 @@ export const LayarMotion: React.FC = () => {
                   </button>
 
                 </div>
+                </div>
               </div>
             </div>
 
@@ -1841,7 +1843,7 @@ export const LayarMotion: React.FC = () => {
 
           {/* ── RIGHT PANE: PREVIEW PLAYER & FILMSTRIP ── */}
           {isPreviewOpen && (
-            <div className="w-full lg:w-[380px] xl:w-[420px] bg-slate-50 dark:bg-[#090d16] motion-right-pane border-l border-slate-200 dark:border-[#1f2738] p-4 flex flex-col justify-between shrink-0 space-y-3">
+            <div className="w-full lg:w-[380px] xl:w-[420px] bg-slate-50 dark:bg-[#0b0e16] motion-right-pane border-l border-slate-200 dark:border-white/[0.08] p-4 flex flex-col justify-between shrink-0 space-y-3">
               
               {/* Preview Header — Single Crisp Non-Wrapping Row */}
               <div className="flex items-center justify-between gap-2 text-xs pb-1.5 border-b border-slate-200 dark:border-slate-800 whitespace-nowrap">

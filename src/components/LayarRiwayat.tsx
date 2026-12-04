@@ -97,29 +97,30 @@ export const LayarRiwayat: React.FC<LayarRiwayatProps> = ({
   });
 
   return (
-    <div className="flex-1 p-6 lg:p-10 overflow-y-auto bg-[#070b14] text-white">
-      <div className="max-w-5xl mx-auto space-y-6 py-2">
-        <header className="pb-5 border-b border-slate-800 space-y-1.5">
-          <h1 className="text-2xl font-bold tracking-tight text-white">Pustaka Proyek</h1>
-          <p className="text-sm text-slate-400 max-w-2xl leading-relaxed">
-            Semua proyek video klip dan motion tersimpan di perangkat Anda. Klik proyek untuk membukanya di editor.
+    <div className="flex-1 p-6 lg:p-10 overflow-y-auto bg-[#080a0f] text-slate-100">
+      <div className="max-w-5xl mx-auto space-y-6 py-1">
+        <header className="pb-5 border-b border-white/[0.08] space-y-1.5">
+          <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold text-white leading-tight">Pustaka Proyek</h1>
+          <p className="text-sm text-slate-400 max-w-[65ch] leading-relaxed">
+            Semua proyek video klip dan motion tersimpan di perangkat Anda. Pilih proyek untuk membuka editor.
           </p>
         </header>
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
         <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={kataKunci}
             onChange={(e) => setKataKunci(e.target.value)}
             placeholder="Cari proyek berdasarkan judul atau tanggal..."
-            className="w-full bg-[#0f172a] border border-slate-800 rounded-lg pl-10 pr-4 py-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-cyan-400"
+            aria-label="Cari proyek"
+            className="w-full bg-[#0e121b] border border-white/[0.08] rounded-lg pl-10 pr-4 py-2 text-xs text-white placeholder:text-slate-400 focus:outline-none focus:border-cyan-400"
           />
         </div>
 
-        <div className="flex items-center gap-1 bg-[#0f172a] border border-slate-800 p-1 rounded-lg">
+        <div className="flex items-center gap-1 bg-[#0e121b] border border-white/[0.08] p-1 rounded-lg">
           {(['semua', 'klip', 'motion'] as const).map((mode) => (
             <button
               key={mode}
@@ -139,12 +140,16 @@ export const LayarRiwayat: React.FC<LayarRiwayatProps> = ({
 
       {/* Projects List */}
       {filtered.length === 0 ? (
-        <div className="bg-[#0f172a] border border-slate-800 rounded-xl p-12 text-center space-y-3">
-          <p className="text-xs text-slate-400">Tidak ada proyek yang sesuai dengan pencarian.</p>
+        <div className="studio-card p-10 text-center space-y-3">
+          <p className="text-xs text-slate-300 font-medium">
+            {daftarProyek.length === 0
+              ? 'Belum ada riwayat proyek tersimpan di perangkat ini.'
+              : 'Tidak ada proyek yang sesuai dengan kata kunci pencarian.'}
+          </p>
           <button
             type="button"
             onClick={onNavigateKlip}
-            className="px-4 py-2 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs transition-colors"
+            className="px-4 py-2 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs transition-colors active:scale-[0.98]"
           >
             Buat Klip Baru
           </button>
@@ -154,50 +159,51 @@ export const LayarRiwayat: React.FC<LayarRiwayatProps> = ({
           {filtered.map((p) => (
             <div
               key={p.nama}
-              className="bg-[#0f172a] hover:bg-[#121a36] border border-slate-800 hover:border-slate-700 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors group"
+              className="studio-card p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 group"
             >
               <div className="flex items-center gap-4 min-w-0">
                 {/* Visual Thumbnail */}
-                <div
+                <button
+                  type="button"
                   onClick={() => onBukaProyek(p.nama)}
-                  className="relative w-28 sm:w-36 aspect-video bg-slate-900 rounded-lg overflow-hidden shrink-0 border border-slate-800 group-hover:border-cyan-500/30 cursor-pointer transition-colors"
+                  className="relative w-28 sm:w-36 aspect-video bg-slate-900 rounded-lg overflow-hidden shrink-0 border border-white/[0.08] group-hover:border-cyan-400/40 cursor-pointer transition-colors"
                 >
                   <img
-                    src={p.gambar || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" fill="%230f172a"><rect width="120" height="80"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%23475569" font-size="12" font-family="sans-serif">Video</text></svg>'}
+                    src={p.gambar || 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" fill="%230f172a"><rect width="120" height="80"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="%2394a3b8" font-size="12" font-family="sans-serif">Video</text></svg>'}
                     alt={p.judul}
-                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    className="w-full h-full object-cover"
                     onError={(e) => {
                       (e.target as HTMLImageElement).src =
                         'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="120" height="80" fill="%231e293b"><rect width="120" height="80"/></svg>';
                     }}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-transparent opacity-60" />
-                  <span className="absolute bottom-1 right-1 bg-black/80 px-1.5 py-0.5 rounded text-[9px] font-mono text-slate-300 border border-white/10">
+                  <span className="absolute bottom-1 right-1 bg-black/85 px-1.5 py-0.5 rounded text-[10px] font-mono tabular-nums text-slate-200 border border-white/10">
                     {formatDurasi(p.durasi || 572)}
                   </span>
-                </div>
+                </button>
 
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[9px] font-mono font-bold bg-cyan-950/80 border border-cyan-500/40 text-cyan-400 uppercase shrink-0">
+                    <span className="px-2 py-0.5 rounded text-[10px] font-mono font-semibold bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 uppercase shrink-0">
                       {p.jenis}
                     </span>
-                    <span className="text-[10px] text-slate-500 font-mono">
+                    <span className="text-[11px] text-slate-400 font-mono tabular-nums">
                       {formatTanggal(p.nama)}
                     </span>
                   </div>
-                  <h3
+                  <button
+                    type="button"
                     onClick={() => onBukaProyek(p.nama)}
-                    className="text-sm font-bold text-white group-hover:text-cyan-300 cursor-pointer transition-colors line-clamp-1 truncate"
+                    className="text-left block text-sm font-semibold text-white group-hover:text-cyan-300 cursor-pointer transition-colors truncate max-w-md"
                   >
                     {p.judul}
-                  </h3>
-                  <div className="text-[11px] text-slate-400 font-mono flex flex-wrap items-center gap-2">
-                    <span>{p.jumlah} klip terpotong</span>
-                    <span>•</span>
+                  </button>
+                  <div className="text-xs text-slate-400 font-mono tabular-nums flex flex-wrap items-center gap-2">
+                    <span>{p.jumlah} klip</span>
+                    <span aria-hidden="true">·</span>
                     <span>Durasi {formatDurasi(p.durasi || 572)}</span>
-                    <span>•</span>
-                    <span className="capitalize">{p.ai || 'lokal'}</span>
+                    <span aria-hidden="true">·</span>
+                    <span className="capitalize font-sans">{p.ai || 'lokal'}</span>
                   </div>
                 </div>
               </div>
@@ -206,21 +212,24 @@ export const LayarRiwayat: React.FC<LayarRiwayatProps> = ({
                 <button
                   type="button"
                   onClick={() => onBukaProyek(p.nama)}
-                  className="px-3.5 py-2 rounded-lg bg-cyan-500/10 hover:bg-cyan-500/20 text-cyan-400 border border-cyan-500/30 text-xs font-semibold transition-colors cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 text-xs font-semibold transition-colors cursor-pointer"
                 >
                   <span>Buka proyek</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => handleBukaFolder(p)}
-                  className="px-3.5 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 text-xs font-medium transition-colors flex items-center gap-1.5"
+                  className="px-3.5 py-2 rounded-lg bg-[#141926] hover:bg-white/[0.06] text-slate-200 border border-white/[0.08] text-xs font-medium transition-colors flex items-center gap-1.5"
                 >
                   <FolderOpen className="w-3.5 h-3.5" />
                   <span>Buka folder</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => handleHapus(p)}
-                  className="p-2 rounded-xl hover:bg-rose-950/40 text-slate-500 hover:text-rose-400 border border-transparent hover:border-rose-900/40 transition-colors"
+                  className="p-2 rounded-lg hover:bg-rose-950/40 text-slate-400 hover:text-rose-400 border border-transparent hover:border-rose-900/40 transition-colors"
                   title="Hapus proyek"
+                  aria-label={`Hapus proyek ${p.judul}`}
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
