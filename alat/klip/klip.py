@@ -1880,12 +1880,18 @@ def render(file: Path, klip: Klip, kal: list[Kalimat], out: Path, kerja: Path, w
         ass = kerja / f"{out.stem}.ass"
         tulis_ass(kal, klip, ass, g, bar_atas)
         fdir = kerja / "font"
+        if os.name == "nt" and fdir.is_symlink():
+            fdir.unlink(missing_ok=True)
         if FONT_DIR.exists() and not fdir.exists():
-            try:
-                fdir.symlink_to(FONT_DIR, target_is_directory=True)
-            except OSError:  # Windows tanpa izin symlink → salin
+            if os.name == "nt":
                 import shutil as _sh
-                _sh.copytree(FONT_DIR, fdir)
+                _sh.copytree(FONT_DIR, fdir, dirs_exist_ok=True)
+            else:
+                try:
+                    fdir.symlink_to(FONT_DIR, target_is_directory=True)
+                except OSError:
+                    import shutil as _sh
+                    _sh.copytree(FONT_DIR, fdir, dirs_exist_ok=True)
         graf.append(f"[{v}]subtitles=filename='{ass.name}':fontsdir=font[vout]")
     else:
         graf.append(f"[{v}]null[vout]")
@@ -2096,13 +2102,23 @@ def analisis(a, keluar: Path, kerja: Path) -> None:
     except Exception:  # noqa: BLE001
         energi_ringkas = []
     # sumber untuk pratinjau di Studio + gambar kecil untuk riwayat
+    # Windows: hindari NTFS SymbolicLink agar tidak memicu WinError 448 (untrusted mount point)
     tautan = keluar / f"sumber{file.suffix}"
+    if os.name == "nt" and tautan.is_symlink():
+        tautan.unlink(missing_ok=True)
     if not tautan.exists():
-        try:
-            tautan.symlink_to(file)
-        except OSError:
-            import shutil
-            shutil.copy(file, tautan)
+        if os.name == "nt":
+            try:
+                os.link(file, tautan)
+            except OSError:
+                import shutil
+                shutil.copy2(file, tautan)
+        else:
+            try:
+                tautan.symlink_to(file)
+            except OSError:
+                import shutil
+                shutil.copy2(file, tautan)
     t_gambar = (klips[0].mulai + 2) if klips else min(5, panjang / 2)
     subprocess.run([ffmpeg(), "-y", "-v", "error", "-ss", f"{t_gambar:.1f}", "-i", str(file), "-frames:v", "1",
                     "-vf", "scale=320:-2", str(keluar / "gambar.jpg")], check=False)

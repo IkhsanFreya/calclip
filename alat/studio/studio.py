@@ -1853,6 +1853,32 @@ def mulai_motion(d: dict) -> dict:
     return {"proyek": nama, "id": KERJA.id}
 
 
+def _sembuhkan_tautan_win(folder: Path, nama_file: str) -> Path:
+    """Ganti symlink Windows peninggalan lama menjadi hardlink/salinan agar bebas WinError 448."""
+    target = folder / nama_file
+    if os.name == "nt" and target.is_symlink():
+        sumber_asli = folder / ".kerja" / nama_file
+        if not sumber_asli.is_file() and (folder / "info.json").is_file():
+            try:
+                s = json.loads((folder / "info.json").read_text(encoding="utf-8-sig")).get("sumber", "")
+                if s and Path(s).is_file():
+                    sumber_asli = Path(s)
+            except Exception:
+                pass
+        if sumber_asli.is_file():
+            try:
+                target.unlink(missing_ok=True)
+                try:
+                    os.link(sumber_asli, target)
+                except OSError:
+                    shutil.copy2(sumber_asli, target)
+            except OSError:
+                return sumber_asli
+        elif (folder / ".kerja" / nama_file).exists():
+            return folder / ".kerja" / nama_file
+    return target
+
+
 def muat_proyek(jenis: str, nama: str) -> dict:
     f = DATA / jenis / nama
     out = {"jenis": jenis, "nama": nama}
@@ -1868,10 +1894,12 @@ def muat_proyek(jenis: str, nama: str) -> dict:
         out["gaya"] = json.loads((f / "gaya.json").read_text(encoding="utf-8-sig"))
     info_obj = out.get("info")
     pr = info_obj.get("pratinjau") if isinstance(info_obj, dict) else None
-    if pr and (f / pr).exists():
-        stem = Path(pr).stem if pr.endswith(".mp4") else pr
-        out["sumber"] = f"/stream/{jenis}/{nama}/{stem}"
-    elif (f / "sumber.mp4").exists():
+    if pr:
+        pr_path = _sembuhkan_tautan_win(f, pr)
+        if pr_path.exists():
+            stem = Path(pr).stem if pr.endswith(".mp4") else pr
+            out["sumber"] = f"/stream/{jenis}/{nama}/{stem}"
+    elif _sembuhkan_tautan_win(f, "sumber.mp4").exists():
         out["sumber"] = f"/stream/{jenis}/{nama}/sumber"
     return out
 
@@ -2313,9 +2341,17 @@ class H(BaseHTTPRequestHandler):
                     proy = daftar_p[0].name if daftar_p else ""
                 nama_file = m.group(3)
                 folder = DATA / jenis / proy
-                p = (folder / nama_file).resolve()
+                kandidat = _sembuhkan_tautan_win(folder, nama_file)
+                try:
+                    p = kandidat.resolve()
+                except OSError:
+                    p = folder / ".kerja" / nama_file
                 if not p.is_file() and not nama_file.endswith(".mp4"):
-                    p = (folder / f"{nama_file}.mp4").resolve()
+                    kandidat_mp4 = _sembuhkan_tautan_win(folder, f"{nama_file}.mp4")
+                    try:
+                        p = kandidat_mp4.resolve()
+                    except OSError:
+                        p = folder / ".kerja" / f"{nama_file}.mp4"
                 if not p.is_file() and "." not in nama_file:
                     p = next((c.resolve() for c in folder.glob(f"{nama_file}.*") if c.is_file()), p)
                 if not p.is_file() and (folder / ".kerja" / nama_file).is_file():
