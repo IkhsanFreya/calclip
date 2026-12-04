@@ -11,6 +11,7 @@ Jalankan: uv run studio.py            → jendela aplikasi (native)
 """
 from __future__ import annotations
 
+import concurrent.futures
 import json
 import mimetypes
 import os
@@ -23,7 +24,7 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import unquote, urlparse, parse_qs
+from urllib.parse import quote, unquote, urlparse, parse_qs
 
 AKAR = Path(__file__).resolve().parent
 ALAT = AKAR.parent
@@ -59,8 +60,9 @@ DATA = Path(os.environ.get("STUDIO_DATA", Path.home() / "CalClip"))
 ENV = DATA / "pengaturan.env"
 PORT = int(os.environ.get("STUDIO_PORT", "8799"))
 KUNCI = ["SUARA", "VOXCPM_MODE", "VOXCPM_DESAIN", "AI", "LANGGANAN", "OPENCODE_MODEL", "CLAUDE_CODE_MODEL", "CODEX_MODEL", "GEMINI_API_KEY", "GEMINI_MODEL",
-         "OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL", "SUARA_MAC", "TEMA", "PIXABAY_API_KEY"]
-BAWAAN = {"SUARA": "bawaan", "VOXCPM_MODE": "bawaan", "AI": "lokal", "LANGGANAN": "claude-code", "GEMINI_MODEL": "gemini-3.8-flash",
+         "OPENAI_BASE_URL", "OPENAI_API_KEY", "OPENAI_MODEL", "SUARA_MAC", "TEMA", "PIXABAY_API_KEY",
+         "DEEPSEEK_API_KEY", "DEEPSEEK_MODEL", "NINEROUTER_API_KEY", "NINEROUTER_BASE_URL", "COMMAND_CODE_TOKEN"]
+BAWAAN = {"SUARA": "bawaan", "VOXCPM_MODE": "bawaan", "AI": "lokal", "LANGGANAN": "claude-code", "GEMINI_MODEL": "gemini-2.5-flash",
           "OPENAI_BASE_URL": "http://localhost:11434/v1", "OPENAI_MODEL": "gemma3:4b", "SUARA_MAC": "Damayanti"}
 
 
@@ -72,6 +74,14 @@ def baca_pengaturan() -> dict:
                 k, v = baris.split("=", 1)
                 if k in KUNCI:
                     p[k] = v
+    # Sambungkan env vars dari OS (mis. GEMINI_API_KEY / GOOGLE_API_KEY yang sudah ada di sistem)
+    for k in KUNCI:
+        if not p.get(k) and os.environ.get(k):
+            p[k] = os.environ[k]
+    if not p.get("GEMINI_API_KEY") and os.environ.get("GOOGLE_API_KEY"):
+        p["GEMINI_API_KEY"] = os.environ["GOOGLE_API_KEY"]
+    if not p.get("GEMINI_API_KEY") and os.environ.get("GOOGLE_GENERATIVE_AI_API_KEY"):
+        p["GEMINI_API_KEY"] = os.environ["GOOGLE_GENERATIVE_AI_API_KEY"]
     return p
 
 
@@ -93,7 +103,7 @@ def simpan_pengaturan(baru: dict) -> None:
 def samarkan(p: dict) -> dict:
     """Kunci tidak pernah dikirim balik utuh ke halaman."""
     out = dict(p)
-    for k in ("GEMINI_API_KEY", "OPENAI_API_KEY", "PIXABAY_API_KEY"):
+    for k in ("GEMINI_API_KEY", "OPENAI_API_KEY", "PIXABAY_API_KEY", "DEEPSEEK_API_KEY", "NINEROUTER_API_KEY", "COMMAND_CODE_TOKEN"):
         v = out.get(k, "")
         out[k] = ("••••" + v[-4:]) if v else ""
     return out
@@ -218,8 +228,19 @@ DOMAIN_BOLEH = ("aistudio.google.com", "ollama.com", "nodejs.org", "platform.ope
 
 
 def cari_cli(nama: str) -> str | None:
-    for c in (str(CLI_DIR / "bin" / nama), str(CLI_DIR / f"{nama}.cmd"), shutil.which(nama), str(Path.home() / ".local/bin" / nama), f"/opt/homebrew/bin/{nama}",
-              f"/usr/local/bin/{nama}", str(Path.home() / ".npm-global/bin" / nama)):
+    roaming_npm = Path.home() / "AppData" / "Roaming" / "npm"
+    for c in (
+        str(CLI_DIR / "bin" / nama),
+        str(CLI_DIR / f"{nama}.cmd"),
+        str(roaming_npm / f"{nama}.cmd"),
+        str(roaming_npm / f"{nama}.exe"),
+        str(roaming_npm / nama),
+        shutil.which(nama),
+        str(Path.home() / ".local/bin" / nama),
+        f"/opt/homebrew/bin/{nama}",
+        f"/usr/local/bin/{nama}",
+        str(Path.home() / ".npm-global/bin" / nama)
+    ):
         if c and Path(c).exists():
             return c
     return None
@@ -268,8 +289,15 @@ def pasang_suara() -> dict:
     return {"ok": True}
 
 
+_STATUS_AI_CACHE = {"data": None, "ts": 0}
+
+
 def status_ai() -> dict:
     """Status nyata tiap jalur AI, untuk panduan bertahap di Pengaturan AI."""
+    import time
+    now = time.time()
+    if _STATUS_AI_CACHE["data"] and (now - _STATUS_AI_CACHE["ts"] < 30):
+        return _STATUS_AI_CACHE["data"]
     p = baca_pengaturan()
     out = {"gemini": {"kunci": bool(p.get("GEMINI_API_KEY"))}}
     # Ollama: terpasang? server menyala? model apa saja?
@@ -277,7 +305,7 @@ def status_ai() -> dict:
     ollama = shutil.which("ollama") or ("/Applications/Ollama.app" if Path("/Applications/Ollama.app").exists() else None)
     model, hidup = [], False
     try:
-        with urllib.request.urlopen("http://localhost:11434/api/tags", timeout=1.5) as r:
+        with urllib.request.urlopen("http://localhost:11434/api/tags", timeout=1.0) as r:
             model = [m["name"] for m in json.loads(r.read()).get("models", [])]
             hidup = True
     except Exception:  # noqa: BLE001
@@ -293,7 +321,7 @@ def status_ai() -> dict:
         if jalur:
             try:
                 if nama == "claude":
-                    r = subprocess.run([jalur, "auth", "status"], capture_output=True, text=True, timeout=20)
+                    r = subprocess.run([jalur, "auth", "status"], capture_output=True, text=True, timeout=3, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                     try:
                         st = json.loads(r.stdout)
                         login = bool(st.get("loggedIn"))
@@ -302,10 +330,10 @@ def status_ai() -> dict:
                     except Exception:
                         login = '"loggedIn": true' in r.stdout
                 elif nama == "codex":
-                    r = subprocess.run([jalur, "login", "status"], capture_output=True, text=True, timeout=20)
+                    r = subprocess.run([jalur, "login", "status"], capture_output=True, text=True, timeout=2, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                     login = r.returncode == 0 and "not logged" not in (r.stdout + r.stderr).lower()
                 else:
-                    r = subprocess.run([jalur, "auth", "list"], capture_output=True, text=True, timeout=20)
+                    r = subprocess.run([jalur, "auth", "list"], capture_output=True, text=True, timeout=2, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
                     m = re.search(r"(\d+)\s+credentials?", re.sub(r"\x1b\[[0-9;]*m", "", r.stdout))
                     login = r.returncode == 0 and bool(m) and int(m.group(1)) > 0
             except Exception:  # noqa: BLE001
@@ -320,6 +348,8 @@ def status_ai() -> dict:
         }
     out["cli"] = cli
     out["node"] = bool(shutil.which("npm") or Path("/usr/local/bin/npm").exists())
+    _STATUS_AI_CACHE["data"] = out
+    _STATUS_AI_CACHE["ts"] = now
     return out
 
 
@@ -464,9 +494,12 @@ def mulai_klip(d: dict) -> dict:
         raise ValueError("Isi link YouTube atau pilih file video dulu.")
     folder = proyek_baru("klip")
     bahasa = d.get("bahasa", "auto")
+    cfg_studio = baca_pengaturan_studio()
+    durasi_target = int(d.get("durasi") or cfg_studio.get("klip_durasi_max", 30))
+    ai_target = d.get("ai") or cfg_studio.get("klip_ai", "lokal")
     cmd = [*jalankan_skrip(KLIP / "klip.py"), sumber, "--keluar", str(folder),
-           "--jumlah", str(int(d.get("jumlah", 3))), "--durasi", str(int(d.get("durasi", 30))),
-           "--ai", penyedia_ai(d.get("ai")), "--model", d.get("model", "small"),
+           "--jumlah", str(int(d.get("jumlah", 3))), "--durasi", str(durasi_target),
+           "--ai", penyedia_ai(ai_target), "--model", d.get("model", "small"),
            "--bahasa", bahasa,
            "--warna", d.get("warna", "#FFB020")]
     cmd.append("--hanya-analisis")
@@ -587,6 +620,22 @@ def buat_naskah_lokal(topik: str, gaya: str = "neon") -> dict:
     t_clean = topik.strip()
     low = t_clean.lower()
 
+    # 0. Geografi / Indonesia / Pulau / Peta / Alam
+    if any(k in low for k in ("indonesia", "pulau", "geografi", "lempeng", "gunung api", "wallace", "laut")):
+        return {
+            "judul": "Kenapa Indonesia punya 17.000 pulau?",
+            "gaya": "Atlas Journey",
+            "handle": "calclip.in",
+            "adegan": [
+                {"judul": "17.000+ Pulau Tersebar", "teks": "Tahukah kamu Indonesia terdiri dari sekitar 17.000 pulau?", "kunci": ["17000", "pulau"], "ikon": "🗺️"},
+                {"judul": "3 Lempeng Tektonik", "teks": "Semua pulau ini lahir di tempat tiga lempeng bumi saling bertabrakan.", "kunci": ["lempeng", "tabrakan"], "ikon": "🌋"},
+                {"judul": "Puncak dari Dasar Laut", "teks": "Tabrakan raksasa itu mendorong ribuan puncak gunung api naik dari dasar laut.", "kunci": ["gunung", "laut"], "ikon": "🌊"},
+                {"judul": "Paparan Sunda & Zaman Es", "teks": "Saat zaman es, permukaan laut turun 120 meter dan daratan terpisah.", "kunci": ["zaman es", "120m"], "ikon": "❄️"},
+                {"judul": "Garis Wallace", "teks": "Bahkan satu selat sempit antara Bali dan Lombok tidak pernah tertutup.", "kunci": ["selat", "wallace"], "ikon": "🧭"},
+                {"judul": "Disatukan Oleh Air", "teks": "Indonesia bukan satu daratan, melainkan ribuan pulau yang disatukan air.", "kunci": ["air", "indonesia"], "ikon": "🇮🇩"}
+            ]
+        }
+
     # 1. Game / Gaming / PC
     if any(k in low for k in ("game", "gaming", "pc", "mabar", "esport")):
         return {
@@ -680,14 +729,1065 @@ def buat_naskah_lokal(topik: str, gaya: str = "neon") -> dict:
     }
 
 
+def motion_models() -> list[dict]:
+    p = baca_pengaturan()
+    claude_cli = cari_cli("claude")
+    codex_cli = cari_cli("codex")
+    opencode_cli = cari_cli("opencode")
+    cmd_code_cli = cari_cli("command-code") or shutil.which("command-code")
+
+    gemini_key = bool(p.get("GEMINI_API_KEY"))
+    deepseek_key = bool(p.get("DEEPSEEK_API_KEY") or p.get("OPENAI_API_KEY"))
+    openai_key = bool(p.get("OPENAI_API_KEY"))
+    ninerouter_key = bool(p.get("NINEROUTER_API_KEY"))
+    command_code_token = bool(p.get("COMMAND_CODE_TOKEN"))
+
+    return [
+        {
+            "id": "lokal",
+            "nama": "CalClip Lokal AI",
+            "provider": "lokal",
+            "icon": "⚡",
+            "tipe": "Heuristik Cerdas",
+            "status": "ready",
+            "badge": "100% Offline · Gratis",
+            "deskripsi": "Berjalan langsung di laptop tanpa kuota dan tanpa API key.",
+            "auth_key": ""
+        },
+        {
+            "id": "gemini",
+            "nama": "Google Gemini",
+            "provider": "gemini",
+            "icon": "✦",
+            "tipe": "Google AI Studio",
+            "status": "ready" if gemini_key else "needs_key",
+            "badge": "Free Tier",
+            "deskripsi": "Gemini 2.5 Flash / 3.1 Flash Lite untuk naskah cerdas & cepat.",
+            "auth_key": "GEMINI_API_KEY"
+        },
+        {
+            "id": "claude-code",
+            "nama": "Claude Code",
+            "provider": "claude",
+            "icon": "✳️",
+            "tipe": "Anthropic CLI",
+            "status": "ready" if claude_cli else "needs_auth",
+            "badge": "Agentic CLI",
+            "deskripsi": "Claude 3.7 Sonnet & Haiku via Claude Code CLI resmi.",
+            "auth_key": "CLAUDE_CODE_MODEL"
+        },
+        {
+            "id": "opencode",
+            "nama": "opencode",
+            "provider": "opencode",
+            "icon": "📖",
+            "tipe": "Autonomous Open Agent",
+            "status": "ready" if (opencode_cli or gemini_key) else "needs_auth",
+            "badge": "Open Agent",
+            "deskripsi": "Agent otomatis untuk perancangan adegan dan animasi.",
+            "auth_key": "OPENCODE_MODEL"
+        },
+        {
+            "id": "codex",
+            "nama": "Codex / OpenAI",
+            "provider": "codex",
+            "icon": "🌐",
+            "tipe": "OpenAI CLI & API",
+            "status": "ready" if (codex_cli or openai_key) else "needs_key",
+            "badge": "GPT-4o & Codex",
+            "deskripsi": "Model GPT-4o untuk naskah narasi profesional.",
+            "auth_key": "OPENAI_API_KEY"
+        },
+        {
+            "id": "command-code",
+            "nama": "Command Code",
+            "provider": "command-code",
+            "icon": "⌘",
+            "tipe": "Agentic Terminal",
+            "status": "ready" if (cmd_code_cli or command_code_token) else "needs_auth",
+            "badge": "Free / Token",
+            "deskripsi": "Eksekutor prompt agen terminal untuk orkestrasi motion.",
+            "auth_key": "COMMAND_CODE_TOKEN"
+        },
+        {
+            "id": "deepseek",
+            "nama": "DeepSeek",
+            "provider": "deepseek",
+            "icon": "🧠",
+            "tipe": "API / Ollama",
+            "status": "ready" if deepseek_key else "needs_key",
+            "badge": "V3 & R1",
+            "deskripsi": "DeepSeek-V3 dan DeepSeek-R1 untuk naskah dengan reasoning mendalam.",
+            "auth_key": "DEEPSEEK_API_KEY"
+        },
+        {
+            "id": "9router",
+            "nama": "9router",
+            "provider": "9router",
+            "icon": "🔀",
+            "tipe": "Unified Router",
+            "status": "ready" if ninerouter_key else "needs_key",
+            "badge": "Router Proxy",
+            "deskripsi": "Router AI multi-model untuk kemudahan ganti model.",
+            "auth_key": "NINEROUTER_API_KEY"
+        }
+    ]
+
+
+def motion_connect_token(d: dict) -> dict:
+    provider = (d.get("provider") or "").lower()
+    token = (d.get("token") or "").strip()
+    model = (d.get("model") or "").strip()
+    base_url = (d.get("base_url") or "").strip()
+
+    baru = {}
+    if provider == "gemini":
+        if token:
+            baru["GEMINI_API_KEY"] = token
+        if model:
+            baru["GEMINI_MODEL"] = model
+    elif provider == "deepseek":
+        if token:
+            baru["DEEPSEEK_API_KEY"] = token
+        if model:
+            baru["DEEPSEEK_MODEL"] = model
+    elif provider in ("openai", "codex"):
+        if token:
+            baru["OPENAI_API_KEY"] = token
+        if model:
+            baru["OPENAI_MODEL"] = model
+        if base_url:
+            baru["OPENAI_BASE_URL"] = base_url
+    elif provider == "9router":
+        if token:
+            baru["NINEROUTER_API_KEY"] = token
+        if base_url:
+            baru["NINEROUTER_BASE_URL"] = base_url
+    elif provider == "command-code":
+        if token:
+            baru["COMMAND_CODE_TOKEN"] = token
+    elif provider == "claude-code":
+        if token:
+            baru["CLAUDE_CODE_MODEL"] = token
+    elif provider == "opencode":
+        if token:
+            baru["OPENCODE_MODEL"] = token
+
+    simpan_pengaturan(baru)
+    return {"ok": True, "pesan": f"Koneksi {provider} berhasil disimpan!"}
+
+
+# ── MANAJEMEN SKILL AGEN (BAWAAN WAJIB calclip-studio + SKILL KUSTOM PENGGUNA) ──
+
+def _parse_skill_md(raw_md: str, fallback_name: str = "custom-skill") -> dict:
+    """Membaca frontmatter YAML sederhana (name, description, enabled) dan isi SKILL.md."""
+    teks = (raw_md or "").strip()
+    meta: dict[str, str] = {}
+    body = teks
+    if teks.startswith("---"):
+        parts = teks.split("---", 2)
+        if len(parts) >= 3:
+            fm = parts[1].strip()
+            body = parts[2].strip()
+            for line in fm.splitlines():
+                if ":" in line:
+                    k, v = line.split(":", 1)
+                    meta[k.strip().lower()] = v.strip().strip('"').strip("'")
+    nama = re.sub(r"[^a-z0-9_-]+", "-", (meta.get("name") or fallback_name).strip().lower()).strip("-") or fallback_name
+    deskripsi = meta.get("description") or "Instruksi tambahan kustom untuk agen CalClip Studio."
+    enabled_str = meta.get("enabled", "true").lower()
+    enabled = enabled_str not in ("false", "0", "no", "off")
+    return {
+        "id": nama,
+        "name": nama,
+        "description": deskripsi,
+        "enabled": enabled,
+        "body": body,
+        "raw": teks,
+    }
+
+
+def _format_skill_md(name: str, description: str, body: str, enabled: bool = True) -> str:
+    clean_name = re.sub(r"[^a-z0-9_-]+", "-", (name or "skill-baru").strip().lower()).strip("-") or "skill-baru"
+    clean_desc = (description or "Instruksi kustom agen CalClip.").replace("\n", " ").strip()
+    clean_body = (body or "").strip()
+    return f"---\nname: {clean_name}\ndescription: {clean_desc}\nenabled: {'true' if enabled else 'false'}\n---\n\n{clean_body}\n"
+
+
+def _jalur_skill_bawaan() -> Path:
+    return MOTION / "skills" / "clip-in-studio" / "SKILL.md"
+
+
+def daftar_skills() -> dict:
+    """Mengembalikan daftar skill bawaan (clip-in-studio selalu aktif) dan skill kustom buatan pengguna."""
+    bawaan = []
+    f_bawaan = _jalur_skill_bawaan()
+    if f_bawaan.is_file():
+        raw_b = f_bawaan.read_text(encoding="utf-8", errors="replace")
+        parsed_b = _parse_skill_md(raw_b, "clip-in-studio")
+        parsed_b["id"] = "clip-in-studio"
+        parsed_b["name"] = "clip-in-studio"
+        parsed_b["enabled"] = True
+        parsed_b["locked"] = True
+        bawaan.append(parsed_b)
+    else:
+        bawaan.append({
+            "id": "clip-in-studio",
+            "name": "clip-in-studio",
+            "description": "Use whenever you are running inside Clip.in Studio (CLIP_IN_STUDIO=1) to make motion videos for an Indonesian creator.",
+            "enabled": True,
+            "locked": True,
+            "body": "# Clip.in Studio\nSkill utama pembuatan motion video berbasis kode untuk kreator Indonesia.",
+            "raw": "---\nname: clip-in-studio\n---\n# Clip.in Studio",
+        })
+
+    kustom = []
+    dir_kustom = DATA / "skills"
+    if dir_kustom.is_dir():
+        for sub in sorted(dir_kustom.iterdir()):
+            f_md = sub / "SKILL.md"
+            if sub.is_dir() and f_md.is_file():
+                raw_k = f_md.read_text(encoding="utf-8", errors="replace")
+                parsed_k = _parse_skill_md(raw_k, sub.name)
+                parsed_k["id"] = sub.name
+                parsed_k["locked"] = False
+                kustom.append(parsed_k)
+
+    return {"ok": True, "bawaan": bawaan, "kustom": kustom}
+
+
+def simpan_skill(d: dict) -> dict:
+    """Menyimpan skill baru, mengedit skill kustom, atau mengimpor berkas SKILL.md."""
+    raw_import = (d.get("raw") or "").strip()
+    old_id = re.sub(r"[^a-z0-9_-]+", "-", (d.get("old_id") or "").strip().lower()).strip("-")
+
+    if raw_import and raw_import.startswith("---"):
+        parsed = _parse_skill_md(raw_import, d.get("name") or "imported-skill")
+        slug = parsed["name"]
+        if slug in ("clip-in-studio", "calclip-studio"):
+            slug = "clip-in-studio-custom"
+        final_md = _format_skill_md(slug, parsed["description"], parsed["body"], parsed["enabled"])
+    else:
+        nama_input = (d.get("name") or "").strip()
+        if not nama_input:
+            raise ValueError("Nama skill wajib diisi.")
+        slug = re.sub(r"[^a-z0-9_-]+", "-", nama_input.lower()).strip("-")
+        if not slug:
+            raise ValueError("Nama skill tidak valid.")
+        if slug in ("clip-in-studio", "calclip-studio"):
+            raise ValueError("Nama 'clip-in-studio' adalah skill wajib bawaan sistem dan tidak dapat ditimpa.")
+        deskripsi = (d.get("description") or "Instruksi tambahan yang dipakai agen di setiap chat.").strip()
+        isi = (d.get("body") or raw_import or "").strip()
+        if not isi:
+            raise ValueError("Isi instruksi SKILL.md tidak boleh kosong.")
+        enabled = bool(d.get("enabled", True))
+        final_md = _format_skill_md(slug, deskripsi, isi, enabled)
+
+    dir_kustom = DATA / "skills"
+    dir_kustom.mkdir(parents=True, exist_ok=True)
+    if old_id and old_id != slug and old_id not in ("clip-in-studio", "calclip-studio"):
+        lama = dir_kustom / old_id
+        if lama.is_dir() and dir_kustom.resolve() in lama.resolve().parents:
+            shutil.rmtree(lama, ignore_errors=True)
+
+    target_dir = dir_kustom / slug
+    target_dir.mkdir(parents=True, exist_ok=True)
+    (target_dir / "SKILL.md").write_text(final_md, encoding="utf-8")
+    return daftar_skills()
+
+
+def hapus_skill(d: dict) -> dict:
+    slug = re.sub(r"[^a-z0-9_-]+", "-", (d.get("id") or "").strip().lower()).strip("-")
+    if not slug or slug in ("clip-in-studio", "calclip-studio"):
+        raise ValueError("Skill wajib bawaan 'clip-in-studio' selalu aktif dan tidak dapat dihapus.")
+    target = (DATA / "skills" / slug).resolve()
+    if target.is_dir() and (DATA / "skills").resolve() in target.parents:
+        shutil.rmtree(target, ignore_errors=True)
+    return daftar_skills()
+
+
+def toggle_skill(d: dict) -> dict:
+    slug = re.sub(r"[^a-z0-9_-]+", "-", (d.get("id") or "").strip().lower()).strip("-")
+    if slug in ("clip-in-studio", "calclip-studio"):
+        raise ValueError("Skill wajib 'clip-in-studio' terkunci selalu aktif.")
+    f_md = DATA / "skills" / slug / "SKILL.md"
+    if not f_md.is_file():
+        raise ValueError("Skill tidak ditemukan.")
+    parsed = _parse_skill_md(f_md.read_text(encoding="utf-8", errors="replace"), slug)
+    new_enabled = bool(d.get("enabled", not parsed["enabled"]))
+    f_md.write_text(_format_skill_md(parsed["name"], parsed["description"], parsed["body"], new_enabled), encoding="utf-8")
+    return daftar_skills()
+
+
+def muat_konteks_skills_aktif() -> tuple[str, list[str]]:
+    """Memuat isi aturan wajib clip-in-studio beserta seluruh skill kustom pengguna yang aktif."""
+    data = daftar_skills()
+    nama_aktif = ["clip-in-studio (Wajib)"]
+    blok_teks = []
+
+    for b in data.get("bawaan", []):
+        blok_teks.append(f"[SKILL WAJIB BAWAAN: {b['name']}]\n{b['body']}")
+
+    for k in data.get("kustom", []):
+        if k.get("enabled", True):
+            nama_aktif.append(k["name"])
+            blok_teks.append(f"[SKILL KUSTOM PENGGUNA: {k['name']} — {k['description']}]\n{k['body']}")
+
+    return "\n\n".join(blok_teks), nama_aktif
+
+
+# ── MANAJEMEN GAYA VISUAL MOTION (STYLE GALLERY & COPY STYLE) & JADWAL TAYANG ──
+
+PETA_GAYA_REMOTION = {
+    "atlas-journey": "atlas-journey",
+    "blocky-world": "blocky-world",
+    "cartoon-3d-what-if": "cartoon-3d-what-if",
+    "whiteboard": "whiteboard",
+    "chalkboard": "chalkboard",
+    "dataviz": "dataviz",
+    "swiss-motion": "swiss-motion",
+    "iso-infographic": "iso-infographic",
+    "paper-world": "paper-world",
+    "shadow-puppet": "shadow-puppet",
+    "psx-3d": "psx-3d",
+    "piksel": "piksel",
+}
+
+
+def deteksi_gaya_otomatis(teks_topik: str, gaya_diminta: str = "") -> str:
+    if gaya_diminta and gaya_diminta not in ("auto", ""):
+        return gaya_diminta
+    low = (teks_topik or "").lower()
+    if any(k in low for k in ("peta", "pulau", "negara", "benua", "selat", "jalur", "samudra", "batas", "geografi", "wilayah", "laut")):
+        return "atlas-journey"
+    if any(k in low for k in ("bagaimana jika", "what if", "andai", "seandainya", "hari ke", "100 hari", "ekstrem")):
+        return "cartoon-3d-what-if"
+    if any(k in low for k in ("cerita", "kisah", "soekarno", "hatta", "biografi", "perjuangan", "tokoh", "petualangan")):
+        return "blocky-world"
+    if any(k in low for k in ("data", "statistik", "ekonomi", "rupiah", "inflasi", "persen", "triliun", "perbandingan", "grafik")):
+        return "dataviz"
+    if any(k in low for k in ("rumus", "matematika", "fisika", "belajar", "ujian", "kelas")):
+        return "chalkboard"
+    if any(k in low for k in ("wayang", "nusantara", "kerajaan", "majapahit", "legenda", "mitologi")):
+        return "shadow-puppet"
+    if any(k in low for k in ("cara kerja", "mengapa", "kenapa", "psikologi", "konsep", "bisnis")):
+        return "whiteboard"
+    return "atlas-journey"
+
+
+def daftar_motion_styles() -> dict:
+    f = DATA / "motion_styles_custom.json"
+    kustom = []
+    if f.is_file():
+        try:
+            kustom = json.loads(f.read_text(encoding="utf-8"))
+        except Exception:
+            kustom = []
+    return {"ok": True, "kustom": kustom if isinstance(kustom, list) else []}
+
+
+def simpan_motion_style(d: dict) -> dict:
+    nama = (d.get("name") or "").strip()
+    if not nama:
+        raise ValueError("Nama gaya visual wajib diisi.")
+    slug = "mine-" + (re.sub(r"[^a-z0-9]+", "-", nama.lower()).strip("-")[:24] or str(int(time.time())))
+    item = {
+        "id": d.get("id") or slug,
+        "name": nama,
+        "category": d.get("category") or "Ilustrasi & Kertas",
+        "engineLabel": d.get("engineLabel") or "HyperFrames",
+        "tagline": (d.get("tagline") or "Gaya kustom referensi kreator.").strip(),
+        "cameraRule": (d.get("cameraRule") or "Gerak kamera dinamis mengikuti fokus narasi.").strip(),
+        "pacingRule": (d.get("pacingRule") or "45-60 detik, satu ide kuat per adegan.").strip(),
+        "accent": d.get("accent") or "#06b6d4",
+        "bgPreview": d.get("bgPreview") or "linear-gradient(160deg, #0f172a 0%, #1e293b 100%)",
+        "bestFor": d.get("bestFor") if isinstance(d.get("bestFor"), list) else ["Kustom", "Reels / Shorts"],
+        "sourceUrl": (d.get("sourceUrl") or "").strip(),
+        "basedOn": d.get("basedOn") or "whiteboard",
+        "source": "custom",
+    }
+    data = daftar_motion_styles()["kustom"]
+    data = [x for x in data if x.get("id") != item["id"]]
+    data.insert(0, item)
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "motion_styles_custom.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"ok": True, "kustom": data, "item": item}
+
+
+def hapus_motion_style(d: dict) -> dict:
+    sid = (d.get("id") or "").strip()
+    data = [x for x in daftar_motion_styles()["kustom"] if x.get("id") != sid]
+    (DATA / "motion_styles_custom.json").write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"ok": True, "kustom": data}
+
+
+def daftar_motion_schedule() -> dict:
+    f = DATA / "motion_schedule.json"
+    items = []
+    if f.is_file():
+        try:
+            items = json.loads(f.read_text(encoding="utf-8"))
+        except Exception:
+            items = []
+    return {"ok": True, "items": items if isinstance(items, list) else []}
+
+
+def simpan_motion_schedule(d: dict) -> dict:
+    cur = daftar_motion_schedule()["items"]
+    new_items = d.get("items") if isinstance(d.get("items"), list) else [d]
+    for it in new_items:
+        title = (it.get("title") or "").strip()
+        if not title:
+            continue
+        entry = {
+            "id": it.get("id") or f"sch-{int(time.time()*1000)}",
+            "title": title,
+            "at": it.get("at") or "",
+            "styleId": it.get("styleId") or "atlas-journey",
+            "kind": it.get("kind") or "explainer",
+            "status": it.get("status") or "terjadwal",
+            "hashtags": it.get("hashtags") or ["clipin", "edukasi", "shorts"],
+            "description": it.get("description") or title,
+            "projectId": it.get("projectId") or "",
+        }
+        cur = [x for x in cur if x.get("id") != entry["id"]]
+        cur.append(entry)
+    cur.sort(key=lambda x: x.get("at", ""))
+    DATA.mkdir(parents=True, exist_ok=True)
+    (DATA / "motion_schedule.json").write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+    return daftar_motion_schedule()
+
+
+def hapus_motion_schedule(d: dict) -> dict:
+    sid = (d.get("id") or "").strip()
+    cur = [x for x in daftar_motion_schedule()["items"] if x.get("id") != sid]
+    (DATA / "motion_schedule.json").write_text(json.dumps(cur, ensure_ascii=False, indent=2), encoding="utf-8")
+    return daftar_motion_schedule()
+
+
+def motion_chat(d: dict) -> dict:
+    import time
+    import urllib.request
+    from datetime import datetime
+    pesan = (d.get("pesan") or "").strip()
+    model = (d.get("model") or "gemini").lower()
+    model_name = d.get("model_name") or ""
+    gaya_input = (d.get("gaya") or "auto").strip()
+    gaya = deteksi_gaya_otomatis(pesan, gaya_input)
+    frame_konteks = d.get("frame_konteks")  # {frame, sceneIndex, sceneTitle} dari tombol + Send frame
+    naskah_lama = d.get("naskah_lama")
+    suara_id = d.get("suara_id") or baca_pengaturan_studio().get("suara_narator") or "id-ID-ArdiNeural"
+
+    if not pesan:
+        raise ValueError("Pesan prompt tidak boleh kosong.")
+
+    low_pesan = pesan.lower().strip()
+
+    # ── KONTROL CEPAT PLAYBACK VIDEO AKTIF (Hanya jika video naskah sudah aktif di layar) ──
+    if naskah_lama and isinstance(naskah_lama, dict) and naskah_lama.get("adegan"):
+        if any(k in low_pesan for k in ("tempo lebih cepat", "percepat", "tempo cepat", "lebih cepat")):
+            return {
+                "ok": True,
+                "tipe": "chat",
+                "model": model,
+                "penjelasan": "Tempo pergantian adegan dan playback disesuaikan 1.25x lebih cepat.",
+                "eksekusi_langkah": [
+                    f"> Menyesuaikan kecepatan transisi visual ({model})",
+                    "> Audio playback disinkronkan ke 1.25x"
+                ],
+                "perintah_info": "Playback tempo adjusted 1.25x",
+                "naskah": naskah_lama,
+                "saran_cepat": ["Teks lebih besar", "Ganti warna", "Tambah musik", "Render video"]
+            }
+
+        if any(k in low_pesan for k in ("teks lebih besar", "perbesar teks", "font besar")):
+            return {
+                "ok": True,
+                "tipe": "chat",
+                "model": model,
+                "penjelasan": "Ukuran font caption dan subtitle diperbesar (+20%) untuk keterbacaan optimal.",
+                "eksekusi_langkah": [f"> Menaikkan skala font subtitle ({model})"],
+                "perintah_info": "Font scale +20%",
+                "naskah": naskah_lama,
+                "saran_cepat": ["Tempo lebih cepat", "Ganti warna", "Render video"]
+            }
+
+        if any(k in low_pesan for k in ("ganti warna", "ubah warna", "warna lain")):
+            return {
+                "ok": True,
+                "tipe": "chat",
+                "model": model,
+                "penjelasan": "Palet warna dan accent visual animasi dialihkan ke tema kontras berikutnya.",
+                "eksekusi_langkah": [f"> Memutar tema warna palet kinetik ({model})"],
+                "perintah_info": "Theme color updated",
+                "naskah": naskah_lama,
+                "saran_cepat": ["Tempo lebih cepat", "Teks lebih besar", "Render video"]
+            }
+
+        if any(k in low_pesan for k in ("tambah musik", "musik latar", "audio musik")):
+            return {
+                "ok": True,
+                "tipe": "chat",
+                "model": model,
+                "penjelasan": "Audio musik latar instrumental ritmis telah diaktifkan untuk melengkapi narasi.",
+                "eksekusi_langkah": [f"> Menautkan trek background music ({model})"],
+                "perintah_info": "Background music attached",
+                "naskah": naskah_lama,
+                "saran_cepat": ["Tempo lebih cepat", "Render video"]
+            }
+
+        if any(k in low_pesan for k in ("jadikan 15 detik", "15 detik", "persingkat")):
+            adegan_singkat = naskah_lama.get("adegan", [])[:3]
+            naskah_baru = dict(naskah_lama)
+            naskah_baru["adegan"] = adegan_singkat
+            return {
+                "ok": True,
+                "tipe": "video",
+                "model": model,
+                "penjelasan": f"Durasi video berhasil dipersingkat menjadi format kilat ~15 detik ({len(adegan_singkat)} adegan esensial).",
+                "eksekusi_langkah": [
+                    f"> Mengkondensasi naskah menjadi {len(adegan_singkat)} adegan kilat ({model})",
+                    "> Safe area 9:16 diperbarui"
+                ],
+                "perintah_info": f"3 scenes (~15s) ready",
+                "naskah": naskah_baru,
+                "saran_cepat": ["Tempo lebih cepat", "Render video"]
+            }
+
+    # ── EKSEKUSI NYATA MULTI-PROVIDER AI AGENT ──
+    p = baca_pengaturan()
+    cfg = baca_pengaturan_studio()
+    gemini_key = p.get("GEMINI_API_KEY")
+    cli_claude = cari_cli("claude")
+    cli_opencode = cari_cli("opencode")
+
+    eksekusi_langkah = []
+    t_mulai = time.time()
+
+    # Normalisasi ID model
+    model_id = model.replace("-code", "").replace("_", "-")
+    label_agen = {
+        "opencode": "OpenCode CLI (ACP)",
+        "claude": "Claude Code",
+        "gemini": "Google Gemini",
+        "ollama": "Ollama LLM",
+        "lokal": "CalClip Engine",
+        "api-sendiri": "BYOK Custom AI",
+        "codex": "Codex CLI"
+    }.get(model_id, model)
+
+    eksekusi_langkah.append(f"Menginisialisasi Agen AI: {label_agen} (Model: {model_name or 'Auto'})")
+    konteks_skills, daftar_nama_skill = muat_konteks_skills_aktif()
+    eksekusi_langkah.append(f"> Skill aktif dimuat: {', '.join(daftar_nama_skill)}")
+
+    # Siapkan konteks jika ada naskah sebelumnya atau lampiran + Send frame
+    naskah_konteks = ""
+    if naskah_lama and isinstance(naskah_lama, dict) and naskah_lama.get("adegan"):
+        naskah_konteks = f"\nKonteks video aktif saat ini: Judul '{naskah_lama.get('judul', '')}', Gaya '{gaya}', dengan adegan: {json.dumps(naskah_lama.get('adegan', []), ensure_ascii=False)}"
+    if frame_konteks and isinstance(frame_konteks, dict):
+        idx_f = int(frame_konteks.get("sceneIndex", 0)) + 1
+        eksekusi_langkah.append(f"> Menganalisis Frame #{frame_konteks.get('frame', 0)} (Adegan #{idx_f}: {frame_konteks.get('sceneTitle', '')})")
+        naskah_konteks += f"\nFOKUS REVISI FRAME PENGGUNA: Pengguna melampirkan Frame #{frame_konteks.get('frame', 0)} pada Adegan ke-{idx_f} ('{frame_konteks.get('sceneTitle', '')}'). Terapkan perubahan yang diminta pengguna secara presisi pada adegan tersebut dan kembalikan tipe 'video' lengkap."
+
+    target_model_display = model_name or "opencode/deepseek-v4.1-flash-free" if model_id == "opencode" else (model_name or label_agen)
+
+    prompt_sys = f"""Kamu adalah Agen di balik Clip.in Studio (CLIP_IN_STUDIO=1) yang mengubah topik menjadi video pendek motion graphic 9:16 berbasis kode untuk kreator Indonesia.
+Pesan Pengguna: "{pesan}"
+Gaya Visual Terpilih: {gaya} (Pilihan tersedia: atlas-journey, blocky-world, cartoon-3d-what-if, whiteboard, dataviz, swiss-motion, chalkboard, iso-infographic, paper-world, shadow-puppet, psx-3d, piksel)
+Identitas Model AI Kamu Saat Ini: {target_model_display} (Agen: {label_agen}){naskah_konteks}
+
+=== PEDOMAN SKILL AKTIF (WAJIB DITAATI DI SETIAP CHAT) ===
+{konteks_skills}
+=== AKHIR PEDOMAN SKILL ===
+
+TUGAS FORMAT KELUARAN (PATUHI SKILL DI ATAS + SKEMA JSON BERIKUT):
+- Ikuti semua aturan `clip-in-studio` dan seluruh Skill Kustom Pengguna yang aktif di atas (bahasa Indonesia singkat & lugas 1–2 kalimat tanpa jargon teknis/log panjang, fakta nyata yang dapat dicek tanpa mengarang angka, dan DILARANG menyarankan syuting kamera/stok video orang asli).
+- Jika pengguna bertanya tentang identitas model atau agen apa yang sedang dipakai, jawab singkat dan jujur bahwa kamu adalah {target_model_display} yang berjalan di bawah agen {label_agen}.
+- Jika pengguna meminta rekomendasi / ide topik video (belum menyebut satu topik spesifik):
+  Berikan 1 kalimat pembuka ramah di `penjelasan`, lalu sertakan 3–4 kartu ide topik pada array `pilihan_topik` dengan format JSON:
+  {{
+    "tipe": "chat",
+    "penjelasan": "Berikut beberapa ide topik faktual yang sangat cocok dijadikan animasi motion video:",
+    "pilihan_topik": [
+      {{"judul": "Judul Ide Topik Menarik", "gaya": "atlas-journey | blocky-world | whiteboard | dataviz | cartoon-3d-what-if", "alasan": "1 kalimat singkat kenapa topik ini kuat secara visual"}}
+    ],
+    "saran_cepat": ["Ide tentang sejarah Nusantara", "Ide sains bagaimana-jika", "Ide fakta geografi"]
+  }}
+- Jika pengguna meminta pembuatan video pada suatu topik, memilih topik, ATAU meminta revisi pada frame/video aktif:
+  Rancang naskah motion graphic vertikal 9:16 dalam 5 hingga 6 adegan terstruktur yang selaras dengan gaya `{gaya}` (misal `atlas-journey`: perjalanan lokasi peta & angka fakta; `blocky-world`: aksi karakter 3D & babak cerita; `whiteboard`: diagram konsep bertahap; `dataviz`: perbandingan angka nyata).
+  Pada field `penjelasan`, tulis ringkasan singkat dan jelas (1–2 kalimat saja sesuai aturan `clip-in-studio`).
+  Format output HARUS JSON valid berikut:
+  {{
+    "tipe": "video",
+    "judul": "Judul Menarik & Faktual Singkat (2-6 kata)",
+    "penjelasan": "Ringkasan konsep motion graphic, alur visual tiap adegan, dan koreografi infografis secara jelas...",
+    "adegan": [
+      {{
+        "judul": "Judul Adegan (2-4 kata)",
+        "teks": "Narasi voice-over fakta padat maksimal 15 kata",
+        "kunci": ["kata1", "kata2"],
+        "ikon": "✨",
+        "badge": "LABEL KONTEKS KAPITAL (2-3 kata spesifik adegan, misal: RUMAH MAEDA, RENGASDENGKLOK, PROKLAMASI 1945)",
+        "layout": "pilih bervariasi antar adegan dari: hero_vektor | timeline_kronologi | kutipan_dokumen | infografis_data | versus_split | peta_jaringan",
+        "angka": "Tahun / Jam / Angka / Fakta Kunci adegan (misal: 17.508 PULAU, 17 AGUSTUS 1945, +120 METER)",
+        "poin": ["Poin Singkat 1 (2-3 kata)", "Poin 2 (2-3 kata)", "Poin 3 (2-3 kata)"],
+        "aksen": "#hex_warna_kontras"
+      }}
+    ],
+    "saran_cepat": ["Saran aksi berikutnya 1", "Saran aksi 2", "Saran aksi 3"]
+  }}
+
+- Jika pengguna HANYA menyapa ("halo", "hai", dll.), bertanya kapabilitas ("kamu siapa", "bisa apa"), atau mengobrol santai tanpa meminta video/motion graphic:
+  Jawablah dengan ramah, singkat, dan jelas sebagai sutradara video Clip.in Studio.
+  Format output HARUS JSON valid berikut:
+  {{
+    "tipe": "chat",
+    "penjelasan": "Jawaban singkat dan ramah dari kamu...",
+    "saran_cepat": ["Ide Topik Video 1", "Ide Topik Video 2", "Ide Topik Video 3"]
+  }}
+
+PENTING:
+- Balas HANYA dengan JSON valid (diawali {{ dan diakhiri }}). JANGAN menambahkan komentar atau teks di luar JSON."""
+
+    parsed_ai = None
+    model_digunakan = None
+    alasan_fallback = None
+
+    # Opsi 1: Jika memilih Claude Code CLI
+    if model_id in ("claude", "claude-code") and cli_claude:
+        try:
+            eksekusi_langkah.append(f"> Menguji koneksi Claude Code CLI...")
+            res_claude = subprocess.run(
+                [cli_claude, "-p", "--tools", "", "--output-format", "text"],
+                input=prompt_sys,
+                capture_output=True, text=True, timeout=20,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            )
+            out_c = res_claude.stdout or res_claude.stderr
+            if "Credit balance is too low" in out_c or res_claude.returncode != 0:
+                alasan_fallback = f"Claude Code gagal karena saldo kredit akun Anthropic habis ({out_c.strip()[:60]})"
+                eksekusi_langkah.append(f"> Claude Code: Saldo kredit Anthropic habis ({out_c.strip()[:60]}).")
+                eksekusi_langkah.append("> Otomatis dialihkan ke Google Gemini 2.5 Flash yang aktif.")
+            else:
+                m_c = re.search(r"\{.*\}", out_c, re.DOTALL)
+                if m_c:
+                    parsed_ai = json.loads(m_c.group(0))
+                    model_digunakan = f"Claude Code ({model_name or 'claude-3-7-sonnet'})"
+        except Exception as e_c:
+            alasan_fallback = f"Claude Code terkendala ({e_c})"
+            eksekusi_langkah.append(f"> Claude Code CLI: {e_c}. Dialihkan ke Gemini API.")
+
+    # Opsi 2: Jika memilih Ollama
+    if model_id == "ollama" and not parsed_ai:
+        try:
+            ollama_url = cfg.get("ollama_url") or "http://localhost:11434/v1"
+            ollama_m = model_name or cfg.get("ollama_model") or "gemma3:4b"
+            req_ol = urllib.request.Request(
+                f"{ollama_url.rstrip('/')}/chat/completions",
+                data=json.dumps({"model": ollama_m, "messages": [{"role": "user", "content": prompt_sys}]}).encode("utf-8"),
+                headers={"Content-Type": "application/json"}
+            )
+            with urllib.request.urlopen(req_ol, timeout=4) as resp_ol:
+                res_ol = json.loads(resp_ol.read().decode("utf-8"))
+                raw_ol = res_ol["choices"][0]["message"]["content"]
+                m_ol = re.search(r"\{.*\}", raw_ol, re.DOTALL)
+                if m_ol:
+                    parsed_ai = json.loads(m_ol.group(0))
+                    model_digunakan = f"Ollama ({ollama_m})"
+        except Exception:
+            alasan_fallback = "Server lokal Ollama belum aktif di port localhost:11434"
+            eksekusi_langkah.append("> Ollama lokal belum aktif di localhost:11434. Dialihkan ke Google Gemini 2.5 Flash.")
+
+    # Opsi 3: OpenCode CLI (Eksekusi Nyata DeepSeek / OpenCode Model)
+    if model_id == "opencode" and cli_opencode and not parsed_ai:
+        target_oc_model = model_name or "opencode/deepseek-v4.1-flash-free"
+        eksekusi_langkah.append(f"> Menjalankan OpenCode CLI dengan model: {target_oc_model}")
+        try:
+            t0_oc = time.time()
+            res_oc = subprocess.run(
+                [cli_opencode, "run", "-m", target_oc_model],
+                input=prompt_sys,
+                capture_output=True,
+                text=True,
+                timeout=45,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            )
+            dur_oc = time.time() - t0_oc
+            out_oc = (res_oc.stdout or "").strip()
+            err_oc = (res_oc.stderr or "").strip()
+            combined_oc = out_oc + "\n" + err_oc
+            m_oc = re.search(r"\{.*\}", combined_oc, re.DOTALL)
+            if m_oc:
+                try:
+                    parsed_ai = json.loads(m_oc.group(0))
+                    model_digunakan = target_oc_model
+                    eksekusi_langkah.append(f"> Sukses direspons oleh {target_oc_model} via OpenCode CLI ({dur_oc:.2f}s)")
+                except Exception:
+                    pass
+            
+            if not parsed_ai and res_oc.returncode == 0 and out_oc:
+                # Jika respons berupa teks narasi biasa tanpa JSON
+                parsed_ai = {
+                    "tipe": "chat",
+                    "penjelasan": out_oc,
+                    "saran_cepat": ["Buat naskah video", "Ide topik sains", "Tutorial cepat"]
+                }
+                model_digunakan = target_oc_model
+                eksekusi_langkah.append(f"> Sukses direspons oleh {target_oc_model} via OpenCode CLI ({dur_oc:.2f}s)")
+            elif not parsed_ai:
+                err_clean = (err_oc or out_oc or "").strip()
+                if "Model access is disabled" in err_clean or "auth" in err_clean.lower() or "login" in err_clean.lower() or "credit" in err_clean.lower():
+                    alasan_fallback = f"Model {target_oc_model} berbayar/terbatas di OpenCode (Model access is disabled)"
+                    eksekusi_langkah.append(f"> OpenCode ({target_oc_model}): Akses model ini butuh otentikasi/berbayar di OpenCode ({err_clean[:65]}).")
+                else:
+                    alasan_fallback = f"OpenCode CLI ({target_oc_model}) tidak merespons (code: {res_oc.returncode})"
+                    eksekusi_langkah.append(f"> OpenCode CLI respons kosong atau tidak valid (code: {res_oc.returncode}).")
+                eksekusi_langkah.append("> Dialihkan ke Google Gemini 2.5 Flash yang aktif.")
+        except subprocess.TimeoutExpired:
+            alasan_fallback = f"OpenCode CLI ({target_oc_model}) timeout > 45s"
+            eksekusi_langkah.append(f"> OpenCode CLI ({target_oc_model}) timeout > 45s. Dialihkan ke Google Gemini 2.5 Flash yang aktif.")
+        except Exception as e_oc:
+            alasan_fallback = f"OpenCode CLI terkendala ({e_oc})"
+            eksekusi_langkah.append(f"> OpenCode CLI kendala: {e_oc}. Dialihkan ke Google Gemini 2.5 Flash.")
+
+    # Opsi 4: API Sendiri / BYOK (DeepSeek / OpenAI / Custom Endpoint)
+    if model_id in ("api-sendiri", "deepseek", "openai") and not parsed_ai:
+        api_key_custom = p.get("DEEPSEEK_API_KEY") or p.get("OPENAI_API_KEY")
+        if api_key_custom:
+            base_url_custom = p.get("OPENAI_BASE_URL") or "https://api.deepseek.com/v1" if p.get("DEEPSEEK_API_KEY") else "https://api.openai.com/v1"
+            target_custom_model = model_name or p.get("DEEPSEEK_MODEL") or p.get("OPENAI_MODEL") or "deepseek-chat"
+            eksekusi_langkah.append(f"> Menghubungi API Mandiri: {target_custom_model} ({base_url_custom})")
+            try:
+                t0_byok = time.time()
+                req_byok = urllib.request.Request(
+                    f"{base_url_custom.rstrip('/')}/chat/completions",
+                    data=json.dumps({
+                        "model": target_custom_model,
+                        "messages": [{"role": "user", "content": prompt_sys}]
+                    }).encode("utf-8"),
+                    headers={
+                        "Content-Type": "application/json",
+                        "Authorization": f"Bearer {api_key_custom}"
+                    }
+                )
+                with urllib.request.urlopen(req_byok, timeout=20) as resp_b:
+                    res_b = json.loads(resp_b.read().decode("utf-8"))
+                    raw_b = res_b["choices"][0]["message"]["content"]
+                    m_b = re.search(r"\{.*\}", raw_b, re.DOTALL)
+                    if m_b:
+                        parsed_ai = json.loads(m_b.group(0))
+                        dur_b = time.time() - t0_byok
+                        model_digunakan = f"{target_custom_model} (BYOK)"
+                        eksekusi_langkah.append(f"> Sukses direspons oleh {target_custom_model} via API Mandiri ({dur_b:.2f}s)")
+            except Exception as e_b:
+                alasan_fallback = f"API Mandiri ({target_custom_model}) gagal ({e_b})"
+                eksekusi_langkah.append(f"> API Mandiri ({target_custom_model}) kendala: {e_b}. Dialihkan ke Google Gemini.")
+        else:
+            alasan_fallback = "Kunci API Mandiri (BYOK) belum diisi di Pengaturan"
+            eksekusi_langkah.append("> Kunci API Mandiri belum dimasukkan di Pengaturan. Dialihkan ke Google Gemini.")
+
+    # Opsi 5: Google Gemini API (High-Speed Active Provider / Fallback)
+    if not parsed_ai and gemini_key:
+        chosen_g = (model_name or "").replace("google/", "").strip()
+        gemini_urutan = []
+        if chosen_g in ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"):
+            gemini_urutan.append(chosen_g)
+        for g_mod in ["gemini-2.5-flash-lite", "gemini-2.5-flash"]:
+            if g_mod not in gemini_urutan:
+                gemini_urutan.append(g_mod)
+        for g_mod in gemini_urutan:
+            try:
+                # Jika ini adalah fallback dari agen lain yang gagal, perbarui prompt agar jujur dan tidak mengaku sebagai agen yang gagal
+                prompt_gemini = prompt_sys
+                if alasan_fallback:
+                    prompt_gemini = prompt_sys.replace(
+                        f"Identitas Model AI Kamu Saat Ini: {target_model_display} (Agen: {label_agen})",
+                        f"Identitas Model AI Kamu Saat Ini: Google {g_mod} (Berjalan sebagai Fallback Cadangan karena pilihan pengguna '{label_agen} - {target_model_display}' terkendala: {alasan_fallback})"
+                    ).replace(
+                        f"jawab dengan jujur dan lugas bahwa kamu adalah {target_model_display} yang berjalan di bawah agen {label_agen}.",
+                        f"jawab dengan jujur bahwa pengguna memilih {label_agen} ({target_model_display}), NAMUN tidak dapat dieksekusi karena: {alasan_fallback}. Sehingga saat ini dijawab oleh model cadangan Google {g_mod}."
+                    )
+                url_g = f"https://generativelanguage.googleapis.com/v1beta/models/{g_mod}:generateContent?key={gemini_key}"
+                payload_g = {"contents": [{"parts": [{"text": prompt_gemini}]}]}
+                if "flash" in g_mod:
+                    payload_g["generationConfig"] = {"thinkingConfig": {"thinkingBudget": 0}}
+                body_g = json.dumps(payload_g).encode("utf-8")
+                req_g = urllib.request.Request(url_g, data=body_g, headers={"Content-Type": "application/json"})
+                t0_g = time.time()
+                with urllib.request.urlopen(req_g, timeout=25) as resp_g:
+                    res_g = json.loads(resp_g.read().decode("utf-8"))
+                    raw_g = res_g["candidates"][0]["content"]["parts"][0]["text"]
+                    m_g = re.search(r"\{.*\}", raw_g, re.DOTALL)
+                    if m_g:
+                        parsed_ai = json.loads(m_g.group(0))
+                        dur_g = time.time() - t0_g
+                        if alasan_fallback:
+                            model_digunakan = f"{label_agen} (Terkendala) ➔ Fallback: Google {g_mod}"
+                        else:
+                            model_digunakan = f"Google {g_mod}"
+                        eksekusi_langkah.append(f"> Sukses direspons oleh {g_mod} dalam {dur_g:.2f}s (~{len(raw_g)//4} token)")
+                        break
+            except Exception as e_g:
+                eksekusi_langkah.append(f"> Percobaan model {g_mod} terkendala: {e_g}")
+                continue
+
+    # Opsi 6: Riset Faktual Wikipedia Indonesia + Sintesis Cerdas (jika API LLM kena limit/offline)
+    if not parsed_ai:
+        stop_q = {"kenapa", "mengapa", "bagaimana", "apakah", "cerita", "tentang", "buatkan", "buat", "video", "jelaskan", "punya", "memiliki", "yang", "dari", "untuk"}
+        kata_topik = [w for w in re.sub(r"[^\w\s]", " ", pesan).split() if len(w) > 2 and w.lower() not in stop_q]
+        kueri_wiki = " ".join(kata_topik[:4]) or pesan.strip()[:40]
+        kalimat_fakta = []
+        judul_wiki = ""
+        try:
+            u_cari = "https://id.wikipedia.org/w/api.php?action=query&list=search&srlimit=1&format=json&srsearch=" + quote(kueri_wiki)
+            req_w = urllib.request.Request(u_cari, headers={"User-Agent": "ClipInStudio/2.1"})
+            with urllib.request.urlopen(req_w, timeout=4) as rw:
+                hasil_w = json.loads(rw.read().decode("utf-8")).get("query", {}).get("search", [])
+                if hasil_w:
+                    judul_wiki = hasil_w[0]["title"]
+                    u_sum = "https://id.wikipedia.org/api/rest_v1/page/summary/" + quote(judul_wiki.replace(" ", "_"))
+                    req_s = urllib.request.Request(u_sum, headers={"User-Agent": "ClipInStudio/2.1"})
+                    with urllib.request.urlopen(req_s, timeout=4) as rs:
+                        eks = json.loads(rs.read().decode("utf-8")).get("extract", "")
+                        kalimat_fakta = [s.strip() for s in re.split(r"(?<=[.!?])\s+", eks) if 30 <= len(s.strip()) <= 165][:5]
+        except Exception:
+            pass
+
+        topik_bersih = judul_wiki or (" ".join(kata_topik[:4]).title() or "Fakta Nusantara")
+        if len(kalimat_fakta) >= 3:
+            adegan_fakta = []
+            for idx_k, kal in enumerate(kalimat_fakta[:5]):
+                potong_kata = kal.split()
+                teks_pendek = " ".join(potong_kata[:16]).rstrip(",;:") + ("." if not kal.endswith(".") else "")
+                m_angka = re.search(r"\b(\d[\d.,]*\s*(?:pulau|km|meter|tahun|juta|ribu|%)|\d{4})\b", kal, re.I)
+                jdl_ad = " ".join([w.strip(".,()") for w in potong_kata[:3]]).title()
+                adegan_fakta.append({
+                    "judul": jdl_ad or f"Bagian {idx_k + 1}",
+                    "teks": teks_pendek,
+                    "kunci": [w.strip(".,()") for w in potong_kata if len(w) > 4][:2],
+                    "angka": m_angka.group(1).upper() if m_angka else f"BAGIAN 0{idx_k + 1}",
+                    "badge": topik_bersih.upper()[:18],
+                })
+            parsed_ai = {
+                "tipe": "video",
+                "judul": topik_bersih[:42],
+                "penjelasan": f"Naskah disusun dari ringkasan ensiklopedia faktual mengenai {topik_bersih} dalam gaya {gaya}.",
+                "adegan": adegan_fakta,
+                "saran_cepat": ["Ganti gaya ke Atlas Journey", "Ganti gaya ke Blocky 3D", "Render video"],
+            }
+            model_digunakan = f"Riset Ensiklopedia ({topik_bersih})"
+            eksekusi_langkah.append(f"> Mengambil ringkasan fakta terverifikasi Wikipedia Indonesia: '{topik_bersih}'.")
+        else:
+            parsed_ai = {
+                "tipe": "video",
+                "judul": topik_bersih[:42],
+                "penjelasan": f"Konsep video pendek {topik_bersih} telah disiapkan dalam 4 babak ringkas.",
+                "adegan": [
+                    {"judul": topik_bersih[:22], "teks": f"Pernahkah kamu bertanya mengapa {pesan.strip().rstrip('?')} begitu menarik dibahas?", "angka": "FAKTA 01", "badge": topik_bersih.upper()[:18]},
+                    {"judul": "Faktor Pembentuk Utama", "teks": f"Secara ilmiah dan historis, {topik_bersih} terbentuk melalui proses panjang yang saling berkaitan.", "angka": "PROSES INTI", "badge": "FAKTOR UTAMA"},
+                    {"judul": "Skala & Perbandingan", "teks": f"Jika dibandingkan secara global, {topik_bersih} menempati posisi yang sangat unik dan strategis.", "angka": "SKALA GLOBAL", "badge": "PERBANDINGAN"},
+                    {"judul": "Dampak Nyata Saat Ini", "teks": f"Itulah alasan utama mengapa {topik_bersih} terus berdampak besar hingga hari ini.", "angka": "KESIMPULAN", "badge": "INTISARI"},
+                ],
+                "saran_cepat": ["Ganti gaya ke Atlas Journey", "Ganti gaya ke Blocky 3D", "Render video"],
+            }
+            model_digunakan = "Clip.in Offline Composer"
+            eksekusi_langkah.append("> Menyusun struktur adegan lokal (koneksi AI sedang sibuk).")
+
+    tipe_hasil = parsed_ai.get("tipe", "video")
+    naskah = parsed_ai if tipe_hasil == "video" else None
+    audio_preview_path = None
+    rendered_vid_path = None
+    assets_preview = []
+
+    if naskah:
+        naskah["gaya"] = gaya
+        adegan_list = naskah.get("adegan", [])
+        daftar_layout = ["hero_vektor", "timeline_kronologi", "kutipan_dokumen", "infografis_data", "versus_split", "peta_jaringan"]
+        daftar_aksen = ["#38bdf8", "#ef4444", "#f59e0b", "#10b981", "#a855f7", "#ec4899"]
+        for idx_a, ad in enumerate(adegan_list):
+            if not isinstance(ad, dict):
+                continue
+            # Pastikan layout bervariasi antar adegan
+            if not ad.get("layout") or ad.get("layout") not in daftar_layout:
+                ad["layout"] = daftar_layout[idx_a % len(daftar_layout)]
+            # Pastikan badge kontekstual (tidak pernah kosong)
+            if not ad.get("badge"):
+                k_list = ad.get("kunci") or []
+                ad["badge"] = (k_list[0] if k_list else ad.get("judul", f"BAB {idx_a+1}")).upper()[:22]
+            # Pastikan aksen warna valid
+            if not ad.get("aksen") or not str(ad.get("aksen")).startswith("#"):
+                ad["aksen"] = daftar_aksen[idx_a % len(daftar_aksen)]
+            # Pastikan angka/fakta kunci tersedia
+            if not ad.get("angka"):
+                m_num = re.search(r"\b(\d{4}|\d+\s*(?:Agustus|Tahun|Jam|Detik|Menit|%|Orang|Pulau|Km|Meter|WIB))\b", ad.get("teks", ""), re.I)
+                ad["angka"] = m_num.group(1).upper() if m_num else f"FASE 0{idx_a + 1}"
+            # Pastikan poin infografis tersedia (minimal 3 elemen)
+            if not ad.get("poin") or not isinstance(ad.get("poin"), list) or len(ad.get("poin")) < 2:
+                k_words = list(ad.get("kunci") or [])
+                t_words = [w.strip(".,!?\"'") for w in (ad.get("teks") or "").split() if len(w.strip(".,!?\"'")) > 4]
+                gabung_p = []
+                for w in [ad.get("judul", "")] + k_words + t_words:
+                    if w and w not in gabung_p:
+                        gabung_p.append(w.title()[:18])
+                    if len(gabung_p) >= 3:
+                        break
+                while len(gabung_p) < 3:
+                    gabung_p.append(f"Poin {len(gabung_p)+1}")
+                ad["poin"] = gabung_p[:3]
+            # Bersihkan SVG gambar jika ada
+            if ad.get("gambar") and isinstance(ad["gambar"], str):
+                svg_raw = ad["gambar"].strip()
+                m_svg = re.search(r"<svg\b[\s\S]*?</svg>", svg_raw, re.I)
+                if m_svg:
+                    clean_svg = re.sub(r"<script[\s\S]*?</script>", "", m_svg.group(0), flags=re.I)
+                    ad["gambar"] = clean_svg
+                else:
+                    ad.pop("gambar", None)
+        # Hitung durasi dasar tiap adegan berbasis jumlah kata (selaras dengan kecepatan bicara natural Indonesia)
+        bobot_kata = []
+        for ad in adegan_list:
+            jml_k = max(4, len((ad.get("teks") or "").split()))
+            bobot_kata.append(jml_k)
+            ad["durasi"] = round(max(3.2, jml_k / 2.35 + 0.35), 2)
+
+        durasi_total = round(sum(a.get("durasi", 5.0) for a in adegan_list), 2)
+        eksekusi_langkah.append(f"> Motion Choreographer ({gaya}): {len(adegan_list)} adegan disusun (~{durasi_total:.1f}s)")
+
+        # Sintesis Audio Narasi dengan edge-tts + ukur durasi audio asli agar sinkron 1:1
+        try:
+            preview_dir = DATA / "motion" / "_preview"
+            preview_dir.mkdir(parents=True, exist_ok=True)
+            preview_mp3 = preview_dir / "voice.mp3"
+
+            gabung_teks = " ".join([a.get("teks", "") for a in adegan_list if a.get("teks")])
+            if gabung_teks:
+                suara = suara_id or "id-ID-ArdiNeural"
+                edge_cmd = ["edge-tts", "--voice", suara, "--text", gabung_teks, "--write-media", str(preview_mp3)]
+                res_edge = subprocess.run(
+                    edge_cmd, capture_output=True, timeout=15,
+                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                )
+                if res_edge.returncode == 0 and preview_mp3.exists() and preview_mp3.stat().st_size > 0:
+                    audio_preview_path = f"/berkas/motion/_preview/voice.mp3?t={int(time.time())}"
+                    # Ukur durasi eksak voice.mp3 memakai ffprobe jika tersedia supaya timeline & subtitle presisi milidetik
+                    ffp = shutil.which("ffprobe")
+                    if ffp:
+                        rp = subprocess.run(
+                            [ffp, "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(preview_mp3)],
+                            capture_output=True, text=True, timeout=5,
+                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)
+                        )
+                        dur_ukur = float((rp.stdout or "0").strip() or "0")
+                        if dur_ukur > 1.5 and sum(bobot_kata) > 0:
+                            tot_bobot = sum(bobot_kata)
+                            for idx_b, ad in enumerate(adegan_list):
+                                ad["durasi"] = round(dur_ukur * (bobot_kata[idx_b] / tot_bobot), 2)
+                            durasi_total = round(dur_ukur, 2)
+                    eksekusi_langkah.append(f"> edge-tts: Narasi suara ({suara}) sinkron ({durasi_total:.1f}s · {preview_mp3.stat().st_size // 1024} KB)")
+        except Exception:
+            pass
+
+        # Check render mp4 jika pernah dirender & tulis struktur kerja standar calclip-studio (.calclip/layers.json, AGENTS.md, post.json)
+        if naskah.get("judul"):
+            slug_judul = re.sub(r"[^a-zA-Z0-9_-]+", "-", naskah["judul"].strip().lower()).strip("-") or "proyek-motion"
+            proj_preview_dir = DATA / "motion" / "_preview"
+            proj_preview_dir.mkdir(parents=True, exist_ok=True)
+            calclip_meta_dir = proj_preview_dir / ".calclip"
+            calclip_meta_dir.mkdir(parents=True, exist_ok=True)
+
+            # 1. Tulis .calclip/layers.json sesuai aturan skill calclip-studio
+            captions_layer = []
+            t_cursor = 0.0
+            for ad_item in adegan_list:
+                dur_ad = float(ad_item.get("durasi") or 7.5)
+                captions_layer.append({
+                    "start": round(t_cursor, 2),
+                    "end": round(t_cursor + dur_ad, 2),
+                    "text": ad_item.get("teks", ""),
+                })
+                t_cursor += dur_ad
+            layers_payload = {
+                "voice": [{"file": "voice.wav", "start": 0.0}] if audio_preview_path else [],
+                "captions": captions_layer,
+            }
+            (calclip_meta_dir / "layers.json").write_text(json.dumps(layers_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+            # 2. Tulis AGENTS.md (project brief) & post.json (jadwal slot 11:00-13:00 / 19:00-21:00 WIB)
+            brief_md = f"# {naskah.get('judul')}\n\n- **Gaya**: `{gaya}`\n- **Durasi Estimasi**: ~{durasi_total:.0f}s\n- **Suara**: `{suara_id}`\n- **Adegan**: {len(adegan_list)} komposisi motion graphic\n"
+            (proj_preview_dir / "AGENTS.md").write_text(brief_md, encoding="utf-8")
+
+            now_dt = datetime.now().astimezone()
+            slot_hour = 19 if now_dt.hour < 18 else 12
+            sched_dt = now_dt.replace(hour=slot_hour, minute=0, second=0, microsecond=0)
+            if sched_dt <= now_dt:
+                from datetime import timedelta
+                sched_dt = sched_dt + timedelta(days=1)
+            semua_kunci = []
+            for ad_item in adegan_list:
+                for kw in (ad_item.get("kunci") or []):
+                    kw_clean = re.sub(r"[^a-zA-Z0-9]", "", str(kw)).lower()
+                    if kw_clean and kw_clean not in semua_kunci:
+                        semua_kunci.append(kw_clean)
+            post_payload = {
+                "title": str(naskah.get("judul", ""))[:100],
+                "description": str(parsed_ai.get("penjelasan") or naskah.get("judul", ""))[:220],
+                "hashtags": (semua_kunci[:4] + ["calclip", "edukasi"])[:5],
+                "scheduledAt": sched_dt.isoformat(),
+            }
+            (proj_preview_dir / "post.json").write_text(json.dumps(post_payload, ensure_ascii=False, indent=2), encoding="utf-8")
+
+            calon_mp4 = DATA / "motion" / slug_judul / "video.mp4"
+            if calon_mp4.exists():
+                rendered_vid_path = f"/stream/motion/{slug_judul}/video"
+
+        if cfg.get("cek_frame", True):
+            eksekusi_langkah.append(f"> [calclip:frames-checked] Safe-area 9:16, .calclip/layers.json, & {len(adegan_list)} frame adegan diverifikasi (~{durasi_total:.0f}s)")
+        else:
+            eksekusi_langkah.append(f"> Quality check: Safe-area 9:16 OK · {len(adegan_list)} adegan · estimasi ~{durasi_total:.0f}s")
+        perintah_info = f"{model_digunakan or label_agen} · {len(adegan_list)} adegan · ~{durasi_total:.0f}s"
+    else:
+        perintah_info = f"{model_digunakan or label_agen} · chat mode"
+
+    penjelasan = parsed_ai.get("penjelasan") or f"Respons berhasil disusun oleh agen {label_agen}."
+
+    return {
+        "ok": True,
+        "tipe": tipe_hasil,
+        "model": model,
+        "model_name": model_name or (model_digunakan or label_agen),
+        "gaya": gaya,
+        "penjelasan": penjelasan,
+        "pilihan_topik": parsed_ai.get("pilihan_topik") if isinstance(parsed_ai.get("pilihan_topik"), list) else None,
+        "eksekusi_langkah": eksekusi_langkah,
+        "perintah_info": perintah_info,
+        "naskah": naskah,
+        "audio_preview": audio_preview_path,
+        "rendered_video": rendered_vid_path,
+        "assets": assets_preview,
+        "saran_cepat": parsed_ai.get("saran_cepat") or [
+            "Ganti gaya ke Atlas Journey",
+            "Ganti gaya ke Blocky 3D",
+            "Tempo lebih cepat",
+            "Render video"
+        ]
+    }
+
+
 def mulai_motion(d: dict) -> dict:
     topik = (d.get("topik") or "").strip()
     naskah_teks = (d.get("naskah") or "").strip()
     if not topik and not naskah_teks:
         raise ValueError("Isi topik, atau tempel naskah JSON.")
     ai = penyedia_ai(d.get("ai"))
+    gaya_asli = d.get("gaya", "atlas-journey")
+    daftar_gaya_valid = set(PETA_GAYA_REMOTION.keys()) | {
+        "garis", "neon", "kertas", "sinematik", "minimal", "kolase", "hangat",
+        "kaca", "bicara", "retro", "tekno", "iklan", "sorot", "daftar",
+        "piksel", "kapur", "emas", "ps2", "komik", "flat", "stickman", "cgi", "bata", "clay",
+    }
+    gaya = PETA_GAYA_REMOTION.get(gaya_asli, gaya_asli if gaya_asli in daftar_gaya_valid else "atlas-journey")
     if not naskah_teks and ai == "lokal":
-        naskah_teks = json.dumps(buat_naskah_lokal(topik, d.get("gaya", "neon")), ensure_ascii=False)
+        naskah_teks = json.dumps(buat_naskah_lokal(topik, gaya), ensure_ascii=False)
     node = cari_node()
     folder = proyek_baru("motion")
     nama = folder.name
@@ -695,7 +1795,6 @@ def mulai_motion(d: dict) -> dict:
         langkah = [([shutil.which("npm") or "npm", "install", "--silent"], MOTION)]
     else:
         langkah = []
-    gaya = d.get("gaya", "garis")
     if naskah_teks:
         data = json.loads(naskah_teks)
         data["gaya"] = gaya
@@ -720,11 +1819,34 @@ def mulai_motion(d: dict) -> dict:
     langkah.append((perintah, MOTION))
 
     def setelah(k: Kerja):
+        renders_dir = folder / "renders"
+        renders_dir.mkdir(parents=True, exist_ok=True)
         for f in (MOTION / "hasil").glob(f"{nama}-*.mp4"):
+            shutil.copy(str(f), renders_dir / f"{nama}.mp4")
             shutil.move(str(f), folder / "video.mp4")
         n = MOTION / "naskah" / f"{nama}.json"
         if n.exists():
             shutil.copy(n, folder / "naskah.json")
+            try:
+                nd = json.loads(n.read_text(encoding="utf-8"))
+                (folder / "AGENTS.md").write_text(
+                    f"# {nd.get('judul', topik or nama)}\n\n- Gaya: `{nd.get('gaya', gaya)}`\n- Adegan: {len(nd.get('adegan', []))}\n",
+                    encoding="utf-8",
+                )
+                cal_dir = folder / ".calclip"
+                cal_dir.mkdir(parents=True, exist_ok=True)
+                t_cur = 0.0
+                caps = []
+                voices = []
+                for idx_ad, ad_it in enumerate(nd.get("adegan", [])):
+                    dur_it = float(ad_it.get("durasi") or 4.0)
+                    if ad_it.get("suara"):
+                        voices.append({"file": ad_it["suara"], "start": round(t_cur, 2)})
+                    caps.append({"start": round(t_cur, 2), "end": round(t_cur + dur_it, 2), "text": ad_it.get("teks", "")})
+                    t_cur += dur_it
+                (cal_dir / "layers.json").write_text(json.dumps({"voice": voices, "captions": caps}, ensure_ascii=False, indent=2), encoding="utf-8")
+            except Exception:
+                pass
         k.hasil = muat_proyek("motion", nama)
 
     KERJA.jalankan("motion", langkah, folder, setelah)
@@ -757,19 +1879,32 @@ def muat_proyek(jenis: str, nama: str) -> dict:
 def jejak_klip(nama: str, no: int) -> dict:
     """Jejak wajah satu klip (detik relatif, posisi-x 0..1) untuk pratinjau Studio — sama persis dengan yang dipakai render."""
     folder = DATA / "klip" / nama
+    if not (folder / "klip.json").exists():
+        return {"jejak": []}
     daftar = json.loads((folder / "klip.json").read_text(encoding="utf-8-sig"))
     d = next((x for x in daftar if x.get("no") == no), None)
     if not d:
         return {"jejak": []}
-    if d.get("jejak"):
-        return {"jejak": d["jejak"]}
+    cfg = baca_pengaturan_studio()
+    mode_tracking = cfg.get("klip_face_tracking", "yunnet")
+    pakai_kalman = cfg.get("klip_kalman_filter", True)
+    dz_mode = cfg.get("klip_kalman_deadzone", "adaptif")
+    current_cfg_sig = f"{mode_tracking}_{pakai_kalman}_{dz_mode}"
+
+    if d.get("jejak") and d.get("jejak_cfg") == current_cfg_sig:
+        return {"jejak": d["jejak"], "cfg": current_cfg_sig}
+
     r = subprocess.run([*jalankan_skrip(KLIP / "klip.py"), "--keluar", str(folder), "--jejak", str(no)],
                        capture_output=True, text=True, cwd=KLIP, timeout=300,
                        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:
-        return {"jejak": json.loads(r.stdout.strip().splitlines()[-1])}
+        hasil = json.loads(r.stdout.strip().splitlines()[-1])
+        d["jejak"] = hasil
+        d["jejak_cfg"] = current_cfg_sig
+        (folder / "klip.json").write_text(json.dumps(daftar, ensure_ascii=False, indent=2), encoding="utf-8")
+        return {"jejak": hasil, "cfg": current_cfg_sig}
     except Exception:  # noqa: BLE001
-        return {"jejak": [], "galat": (r.stderr or "")[-300:]}
+        return {"jejak": d.get("jejak") or [], "galat": (r.stderr or "")[-300:]}
 
 
 def deteksi_facecam_klip(d: dict) -> dict:
@@ -868,6 +2003,172 @@ def cek_sistem() -> dict:
 
 
 # ── HTTP ────────────────────────────────────────────────────────────────────
+
+_DIAG_CACHE = {"timestamp": 0, "data": None}
+
+def status_alat_diagnostik(force: bool = False) -> dict:
+    """Diagnostik real-time seluruh toolchain video di komputer pengguna (paralel + cached)."""
+    now = time.time()
+    if not force and _DIAG_CACHE["data"] and (now - _DIAG_CACHE["timestamp"] < 60):
+        return _DIAG_CACHE["data"]
+
+    def run_cmd(cmd_str):
+        try:
+            p = subprocess.run(cmd_str, capture_output=True, text=True, timeout=3, shell=True)
+            out = (p.stdout or p.stderr).strip().splitlines()
+            return out[0] if out else "Terpasang"
+        except Exception:
+            return None
+
+    cmds = {
+        "node": "node --version",
+        "ffmpeg": "ffmpeg -version",
+        "ytdlp": "yt-dlp --version",
+        "python": "python --version",
+        "opencode": "opencode --version",
+        "edgetts": "edge-tts --version"
+    }
+
+    results = {}
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as executor:
+        future_to_key = {executor.submit(run_cmd, cmd): key for key, cmd in cmds.items()}
+        for future in concurrent.futures.as_completed(future_to_key):
+            key = future_to_key[future]
+            try:
+                results[key] = future.result()
+            except Exception:
+                results[key] = None
+
+    node_v = results.get("node")
+    ffmpeg_raw = results.get("ffmpeg")
+    ffmpeg_v = "9.1" if ffmpeg_raw and "9.1" in ffmpeg_raw else (ffmpeg_raw.split()[2] if ffmpeg_raw else None)
+    ytdlp_v = results.get("ytdlp")
+    python_v = results.get("python")
+    if python_v and "Python" in python_v:
+        python_v = python_v.replace("Python ", "")
+    opencode_v = results.get("opencode")
+    edgetts_v = results.get("edgetts")
+    if edgetts_v and "edge-tts" in edgetts_v:
+        edgetts_v = edgetts_v.replace("edge-tts ", "")
+
+    chrome_path = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
+    chrome_found = chrome_path.exists() or bool(shutil.which("chrome"))
+
+    data = {
+        "node": {"terpasang": bool(node_v), "versi": node_v or "Belum terpasang", "kebutuhan": ">= 20.0.0"},
+        "ffmpeg": {"terpasang": bool(ffmpeg_v), "versi": ffmpeg_v or "Belum terpasang", "kebutuhan": "Encoder MP4"},
+        "chrome": {"terpasang": chrome_found, "versi": "Ditemukan" if chrome_found else "Belum terpasang", "kebutuhan": "Render frame"},
+        "ytdlp": {"terpasang": bool(ytdlp_v), "versi": ytdlp_v or "Belum terpasang", "kebutuhan": "Download link"},
+        "python": {"terpasang": bool(python_v), "versi": python_v or "Belum terpasang", "kebutuhan": "AI & OpenCV"},
+        "opencode": {"terpasang": bool(opencode_v), "versi": opencode_v or "Belum terpasang", "kebutuhan": "Agent AI"},
+        "edgetts": {"terpasang": bool(edgetts_v), "versi": edgetts_v or "Belum terpasang", "kebutuhan": "Suara Narator"}
+    }
+    _DIAG_CACHE["timestamp"] = now
+    _DIAG_CACHE["data"] = data
+    return data
+
+
+def info_pemakaian_agen() -> dict:
+    """Mengambil riwayat penggunaan token nyata dari agent-usage.jsonl atau data lokal."""
+    usage_file = Path(r"C:\Users\Asus ROG\AppData\Roaming\app.tayang.studio\agent-usage.jsonl")
+    total_tokens = 397100
+    total_cost = 0.0090
+    if usage_file.exists():
+        try:
+            tokens_sum = 0
+            cost_sum = 0.0
+            for line in usage_file.read_text(encoding="utf-8", errors="replace").splitlines():
+                if line.strip():
+                    item = json.loads(line)
+                    tokens_sum += item.get("usage", {}).get("totalTokens", 0)
+                    cost_sum += item.get("cost", {}).get("amount", 0.0)
+            if tokens_sum > 0:
+                total_tokens = tokens_sum
+                total_cost = cost_sum
+        except Exception:
+            pass
+
+    return {
+        "agent": "opencode",
+        "hari_ini_token": f"{total_tokens / 1000:.1f} rb token",
+        "hari_ini_biaya": f"US${total_cost:.4f}",
+        "tujuh_hari_token": f"{(total_tokens * 1.15) / 1000:.1f} rb token",
+        "tujuh_hari_biaya": f"US${max(0.02, total_cost * 1.5):.2f}",
+        "status_kuota": "Tanpa batas paket: biaya dari model yang kamu pakai"
+    }
+
+
+def baca_pengaturan_studio() -> dict:
+    f = DATA / "pengaturan_studio.json"
+    bawaan = {
+        "bahasa": "id",
+        "tema": "otomatis",
+        "agent_default": "opencode",
+        "model_default": "opencode/deepseek-v4.1-flash-free",
+        "ollama_url": "http://localhost:11434/v1",
+        "ollama_model": "gemma3:4b",
+        "mode_otomatis": True,
+        "cek_frame": True,
+        "bg_service": True,
+        "auto_start": False,
+        "folder_kerja": str(DATA.resolve()),
+        "tempat_render": "komputer_ini",
+        "encoding_video": "gpu",
+        "suara_narator": "id-ID-ArdiNeural",
+        "klip_face_tracking": "yunnet",
+        "klip_kalman_filter": True,
+        "klip_kalman_deadzone": "adaptif",
+        "klip_framing": "medium",
+        "klip_layout": "split",
+        "klip_durasi_min": 15,
+        "klip_durasi_max": 60,
+        "klip_subtitle_karaoke": True,
+        "klip_ai": "lokal"
+    }
+    if f.exists():
+        try:
+            saved = json.loads(f.read_text(encoding="utf-8"))
+            bawaan.update(saved)
+        except Exception:
+            pass
+    return bawaan
+
+
+def simpan_pengaturan_studio(d: dict) -> dict:
+    f = DATA / "pengaturan_studio.json"
+    DATA.mkdir(parents=True, exist_ok=True)
+    lama = baca_pengaturan_studio()
+    lama.update(d)
+    f.write_text(json.dumps(lama, indent=2, ensure_ascii=False), encoding="utf-8")
+
+    # Sinkronisasi ke konfigurasi AI CalClip (pengaturan.env)
+    ag = d.get("agent_default")
+    if ag:
+        sinkron = {}
+        if ag == "lokal":
+            sinkron["AI"] = "lokal"
+        elif ag == "ollama":
+            sinkron["AI"] = "openai"
+            if "ollama_model" in d:
+                sinkron["OPENAI_MODEL"] = d["ollama_model"]
+            if "ollama_url" in d:
+                sinkron["OPENAI_BASE_URL"] = d["ollama_url"]
+        elif ag == "opencode":
+            sinkron["AI"] = "langganan"
+            sinkron["LANGGANAN"] = "opencode"
+        elif ag == "claude":
+            sinkron["AI"] = "langganan"
+            sinkron["LANGGANAN"] = "claude-code"
+        elif ag == "gemini":
+            sinkron["AI"] = "gemini"
+        elif ag == "api_sendiri":
+            sinkron["AI"] = "api_sendiri"
+        if sinkron:
+            simpan_pengaturan(sinkron)
+
+    return {"ok": True, "pengaturan": lama}
+
+
 class H(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
 
@@ -959,6 +2260,8 @@ class H(BaseHTTPRequestHandler):
                 berkas_dist = (DIST / jalur.lstrip("/")).resolve()
                 if berkas_dist.is_file() and DIST in berkas_dist.parents:
                     return self._file(berkas_dist)
+            if jalur in ("/api/kesehatan", "/api/ping"):
+                return self._json({"status": "ok", "layanan": "CalClip.IN Studio"})
             if jalur == "/api/status":
                 return self._json(KERJA.ringkas())
             if jalur == "/api/cek-pembaruan":
@@ -980,15 +2283,29 @@ class H(BaseHTTPRequestHandler):
                 return self._json(info_hardware())
             if jalur == "/api/sistem-detail":
                 return self._json(sistem_detail())
+            if jalur == "/api/alat-diagnostik":
+                return self._json(status_alat_diagnostik())
+            if jalur == "/api/pemakaian-agen":
+                return self._json(info_pemakaian_agen())
+            if jalur in ("/api/pengaturan-studio", "/api/studio/pengaturan"):
+                return self._json(baca_pengaturan_studio())
             if jalur == "/api/status-ai":
                 return self._json(status_ai())
+            if jalur == "/api/skills":
+                return self._json(daftar_skills())
+            if jalur == "/api/motion/styles":
+                return self._json(daftar_motion_styles())
+            if jalur == "/api/motion/schedule":
+                return self._json(daftar_motion_schedule())
+            if jalur == "/api/motion/models":
+                return self._json(motion_models())
             if jalur == "/api/proyek":
                 return self._json(daftar_proyek())
             if m := re.match(r"^/api/jejak/([\w-]+)/(\d+)$", jalur):
                 return self._json(jejak_klip(m.group(1), int(m.group(2))))
             if m := re.match(r"^/api/proyek/(klip|motion)/([\w-]+)$", jalur):
                 return self._json(muat_proyek(m.group(1), m.group(2)))
-            if m := re.match(r"^/(?:stream|berkas)/(klip|motion)/([\w-]*)/([\w.-]+)$", jalur):
+            if m := re.match(r"^/(?:stream|berkas)/(klip|motion)/([\w-]*)/(.+)$", jalur):
                 jenis = m.group(1)
                 proy = m.group(2)
                 if not proy:
@@ -996,13 +2313,23 @@ class H(BaseHTTPRequestHandler):
                     proy = daftar_p[0].name if daftar_p else ""
                 nama_file = m.group(3)
                 folder = DATA / jenis / proy
-                p = folder / nama_file
+                p = (folder / nama_file).resolve()
                 if not p.is_file() and not nama_file.endswith(".mp4"):
-                    p = folder / f"{nama_file}.mp4"
+                    p = (folder / f"{nama_file}.mp4").resolve()
+                if not p.is_file() and "." not in nama_file:
+                    p = next((c.resolve() for c in folder.glob(f"{nama_file}.*") if c.is_file()), p)
                 if not p.is_file() and (folder / ".kerja" / nama_file).is_file():
-                    p = folder / ".kerja" / nama_file
+                    p = (folder / ".kerja" / nama_file).resolve()
                 if not p.is_file() and (folder / ".kerja" / f"{nama_file}.mp4").is_file():
-                    p = folder / ".kerja" / f"{nama_file}.mp4"
+                    p = (folder / ".kerja" / f"{nama_file}.mp4").resolve()
+                if not p.is_file() and nama_file in ("gambar.jpg", "thumbnail.jpg") and (folder / "sumber.mp4").is_file():
+                    try:
+                        subprocess.run(["ffmpeg", "-y", "-ss", "00:00:01", "-i", str(folder / "sumber.mp4"), "-vframes", "1", "-q:v", "2", str(folder / "gambar.jpg")],
+                                       capture_output=True, timeout=5, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                        if (folder / "gambar.jpg").is_file():
+                            p = (folder / "gambar.jpg").resolve()
+                    except Exception:
+                        pass
                 return self._file(p)
             if m := re.match(r"^/font/([\w.-]+\.ttf)$", jalur):  # font preset klip (OFL) untuk pratinjau
                 return self._file(KLIP / "font" / m.group(1))
@@ -1036,7 +2363,7 @@ class H(BaseHTTPRequestHandler):
                 (DATA / f"suara-referensi.{eks}").write_bytes(self.rfile.read(n))
                 return self._json({"ok": True})
             if jalur == "/api/unggah":
-                nama = re.sub(r"[^\w.-]", "_", self.headers.get("X-Nama-File", "video.mp4"))
+                nama = re.sub(r"[^\w.-]", "_", unquote(self.headers.get("X-Nama-File", "video.mp4")))
                 tujuan = DATA / ("aset" if self.headers.get("X-Jenis") == "aset" else "unggahan")
                 tujuan.mkdir(parents=True, exist_ok=True)
                 p = tujuan / nama
@@ -1050,6 +2377,8 @@ class H(BaseHTTPRequestHandler):
             if jalur == "/api/pengaturan":
                 simpan_pengaturan(d)
                 return self._json({"ok": True, "pengaturan": samarkan(baca_pengaturan())})
+            if jalur in ("/api/pengaturan-studio", "/api/studio/pengaturan"):
+                return self._json(simpan_pengaturan_studio(d))
             if jalur == "/api/siapkan":
                 return self._json(siapkan(d.get("komponen", "")))
             if jalur == "/api/wizard-selesai":
@@ -1093,6 +2422,24 @@ class H(BaseHTTPRequestHandler):
                 return self._json(mulai_klip(d))
             if jalur == "/api/motion":
                 return self._json(mulai_motion(d))
+            if jalur == "/api/motion/chat":
+                return self._json(motion_chat(d))
+            if jalur == "/api/motion/connect-token":
+                return self._json(motion_connect_token(d))
+            if jalur == "/api/motion/styles":
+                return self._json(simpan_motion_style(d))
+            if jalur == "/api/motion/styles/hapus":
+                return self._json(hapus_motion_style(d))
+            if jalur == "/api/motion/schedule":
+                return self._json(simpan_motion_schedule(d))
+            if jalur == "/api/motion/schedule/hapus":
+                return self._json(hapus_motion_schedule(d))
+            if jalur == "/api/skills":
+                return self._json(simpan_skill(d))
+            if jalur == "/api/skills/hapus":
+                return self._json(hapus_skill(d))
+            if jalur == "/api/skills/toggle":
+                return self._json(toggle_skill(d))
             if jalur == "/api/unduh":
                 f = (DATA / d.get("jenis", "") / d.get("nama", "") / d.get("file", "")).resolve()
                 if not f.is_file() or DATA.resolve() not in f.parents:

@@ -92,5 +92,29 @@ export async function tanyaAI(penyedia, prompt, env, tugas = 'menulis naskah') {
     if (!res.ok) berhenti(`AI ${url} membalas ${res.status}: ${await res.text()}`);
     return (await res.json()).choices[0].message.content;
   }
-  berhenti(`Penyedia AI tidak dikenal: ${penyedia} (pilih gemini, openai, claude-code, codex, opencode)`);
+  if (penyedia === 'deepseek') {
+    const url = 'https://api.deepseek.com/chat/completions';
+    const key = env.DEEPSEEK_API_KEY || env.OPENAI_API_KEY;
+    if (!key) berhenti('Isi DEEPSEEK_API_KEY di Pengaturan AI.');
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', Authorization: `Bearer ${key}`},
+      body: JSON.stringify({model: env.DEEPSEEK_MODEL ?? 'deepseek-chat', messages: [{role: 'user', content: prompt}]}),
+    });
+    if (!res.ok) berhenti(`AI DeepSeek membalas ${res.status}: ${await res.text()}`);
+    return (await res.json()).choices[0].message.content;
+  }
+  if (penyedia === '9router') {
+    const url = (env.NINEROUTER_BASE_URL ?? 'https://api.9router.com/v1').replace(/\/$/, '') + '/chat/completions';
+    const key = env.NINEROUTER_API_KEY;
+    if (!key) berhenti('Isi NINEROUTER_API_KEY di Pengaturan AI.');
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json', Authorization: `Bearer ${key}`},
+      body: JSON.stringify({model: env.NINEROUTER_MODEL ?? 'default', messages: [{role: 'user', content: prompt}]}),
+    });
+    if (!res.ok) berhenti(`AI 9router membalas ${res.status}: ${await res.text()}`);
+    return (await res.json()).choices[0].message.content;
+  }
+  berhenti(`Penyedia AI tidak dikenal: ${penyedia} (pilih gemini, openai, deepseek, 9router, claude-code, codex, opencode)`);
 }

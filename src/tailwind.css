@@ -477,3 +477,155 @@ html.light .hero-banner .text-slate-950,
 html.light .hero-banner button .text-slate-950 {
   color: #020617 !important;
 }
+
+
+/* ==========================================================================
+   Motion Studio CUI Light Mode Overrides (High-Contrast, Crisp, Zero Dark Patches)
+   ========================================================================== */
+html.light .motion-studio-root {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+
+html.light header.motion-header,
+html.light .motion-header {
+  background-color: #ffffff !important;
+  border-bottom: 2px solid #cbd5e1 !important;
+}
+
+html.light .motion-tabs-container {
+  background-color: #f1f5f9 !important;
+  border: 1.5px solid #cbd5e1 !important;
+}
+
+html.light .motion-tab-btn-inactive {
+  color: #475569 !important;
+}
+html.light .motion-tab-btn-inactive:hover {
+  color: #0f172a !important;
+  background-color: #e2e8f0 !important;
+}
+
+html.light .motion-tab-btn-active {
+  background-color: #ffffff !important;
+  color: #0284c7 !important;
+  border: 1.5px solid #38bdf8 !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06) !important;
+}
+
+html.light .motion-chat-pane {
+  background-color: #f8fafc !important;
+  border-right: 2px solid #cbd5e1 !important;
+}
+
+html.light .motion-starter-card {
+  background-color: #ffffff !important;
+  border: 2px solid #cbd5e1 !important;
+  box-shadow: 0 1px 3px rgba(15,23,42,0.05) !important;
+}
+html.light .motion-starter-card:hover {
+  background-color: #f0f9ff !important;
+  border-color: #0284c7 !important;
+}
+
+html.light .motion-prompt-gradient {
+  background: linear-gradient(to top, #f8fafc 85%, rgba(248,250,252,0.9) 95%, transparent) !important;
+}
+
+html.light .motion-prompt-box {
+  background-color: #ffffff !important;
+  border: 2px solid #94a3b8 !important;
+  box-shadow: 0 10px 25px -5px rgba(15,23,42,0.1), 0 8px 10px -6px rgba(15,23,42,0.05) !important;
+}
+
+html.light .motion-popover {
+  background-color: #ffffff !important;
+  border: 2px solid #94a3b8 !important;
+  box-shadow: 0 20px 40px -10px rgba(15,23,42,0.2) !important;
+  color: #0f172a !important;
+}
+
+html.light .motion-right-pane {
+  background-color: #ffffff !important;
+  border-left: 2px solid #cbd5e1 !important;
+}
+
+html.light .motion-filmstrip-card {
+  background-color: #f8fafc !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #1e293b !important;
+}
+html.light .motion-filmstrip-card:hover {
+  border-color: #94a3b8 !important;
+}
+
+html.light .motion-filmstrip-card-active {
+  background-color: #e0f2fe !important;
+  border-color: #0284c7 !important;
+  box-shadow: 0 0 0 1.5px #0284c7 !important;
+}
+
+html.light .motion-style-card {
+  background-color: #ffffff !important;
+  border: 2px solid #cbd5e1 !important;
+  box-shadow: 0 2px 5px rgba(15,23,42,0.06) !important;
+}
+html.light .motion-style-card:hover {
+  border-color: #0284c7 !important;
+}
+
+html.light .motion-video-card {
+  background-color: #ffffff !important;
+  border: 2px solid #cbd5e1 !important;
+  box-shadow: 0 2px 5px rgba(15,23,42,0.06) !important;
+}
+
+html.light .motion-modal-box {
+  background-color: #ffffff !important;
+  border: 2px solid #64748b !important;
+  box-shadow: 0 25px 50px -12px rgba(0,0,0,0.25) !important;
+  color: #0f172a !important;
+}
+
+/* Preserve true white/light colors inside Motion 9:16 stage, style banners, and dark cards in Light Mode */
+html.light .motion-stage-protected .text-white,
+html.light .motion-stage-protected.text-white,
+html.light button[class*="bg-[#ff5500]"].text-white,
+html.light button[class*="bg-[#ff5500]"] span,
+html.light button.bg-emerald-600.text-white,
+html.light button.bg-emerald-600 span {
+  color: #ffffff !important;
+}
+html.light .motion-stage-protected .text-slate-200,
+html.light .motion-stage-protected .text-slate-300 {
+  color: #cbd5e1 !important;
+}
+html.light .motion-stage-protected .bg-slate-900,
+html.light .motion-stage-protected .bg-slate-800 {
+  background-color: rgba(15, 23, 42, 0.85) !important;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  a[href] {
+    cursor: pointer;
+  }
+
+  button:focus-visible,
+  a:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #06b6d4;
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

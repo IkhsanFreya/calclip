@@ -127,11 +127,58 @@ naskah.adegan.forEach((a, i) => {
   log(`Adegan ${no}: ${a.durasi}s — ${a.judul}`);
 });
 
+// Generator BGM Ambient Lembut Prosedural (PCM 16-bit 22050Hz) — bebas hak cipta & tanpa unduhan eksternal
+function tulisBgmAmbient(pathOut, totalDetik) {
+  const sr = 22050;
+  const totalSample = Math.max(sr, Math.ceil((totalDetik + 1.5) * sr));
+  const dataBytes = totalSample * 2;
+  const buf = Buffer.alloc(44 + dataBytes);
+  buf.write('RIFF', 0);
+  buf.writeUInt32LE(36 + dataBytes, 4);
+  buf.write('WAVEfmt ', 8);
+  buf.writeUInt32LE(16, 16);
+  buf.writeUInt16LE(1, 20);
+  buf.writeUInt16LE(1, 22);
+  buf.writeUInt32LE(sr, 24);
+  buf.writeUInt32LE(sr * 2, 28);
+  buf.writeUInt16LE(2, 32);
+  buf.writeUInt16LE(16, 34);
+  buf.write('data', 36);
+  buf.writeUInt32LE(dataBytes, 40);
+
+  const chords = [
+    [220.0, 261.63, 329.63], // Am
+    [174.61, 220.0, 261.63], // F
+    [130.81, 196.0, 261.63], // C
+    [196.0, 246.94, 293.66], // G
+  ];
+  for (let i = 0; i < totalSample; i++) {
+    const t = i / sr;
+    const ch = chords[Math.floor(t / 4) % chords.length];
+    const pad =
+      0.45 * Math.sin(2 * Math.PI * ch[0] * t) +
+      0.32 * Math.sin(2 * Math.PI * ch[1] * t) +
+      0.23 * Math.sin(2 * Math.PI * ch[2] * t);
+    const pulse = 0.65 + 0.35 * Math.sin(2 * Math.PI * 0.5 * t);
+    const fade = Math.min(1, t / 0.8) * Math.min(1, Math.max(0, (totalDetik + 1.2 - t) / 0.8));
+    const sample = Math.max(-1, Math.min(1, pad * pulse * fade * 0.35));
+    buf.writeInt16LE(Math.round(sample * 32767), 44 + i * 2);
+  }
+  writeFileSync(pathOut, buf);
+}
+
 mkdirSync('hasil', {recursive: true});
+const totalDetikVideo = naskah.adegan.reduce((acc, ad) => acc + (ad.durasi ?? 4), 0);
+const dirMusik = join('public', 'musik');
+mkdirSync(dirMusik, {recursive: true});
+const fileMusik = join(dirMusik, `${nama}.wav`);
+tulisBgmAmbient(fileMusik, totalDetikVideo);
+naskah.musik = `musik/${nama}.wav`;
+
 const fileProps = resolve('hasil', `${nama}.props.json`);
 writeFileSync(fileProps, JSON.stringify(naskah, null, 2));
 const keluar = resolve('hasil', `${nama}-${naskah.gaya}.mp4`);
-log(`Render gaya "${naskah.gaya}" → ${keluar}`);
+log(`Merender video 9:16 (${naskah.gaya})…`);
 // --props memakai jalur RELATIF (tanpa huruf drive & spasi "Studio Maliki"): di Windows jalur absolut bisa gagal dibaca
 // dan Remotion diam-diam memakai naskah contoh.json.
 const propsRel = join('hasil', `${nama}.props.json`).split('\\').join('/');

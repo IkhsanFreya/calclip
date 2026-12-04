@@ -82,36 +82,41 @@ export const Sidebar: React.FC<SidebarProps> = ({
     window.addEventListener('pengaturan-berubah', muatAi);
     return () => window.removeEventListener('pengaturan-berubah', muatAi);
   }, []);
+  const mobileItems: { id: MainView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
+    { id: 'beranda', label: 'Beranda', icon: LayoutDashboard },
+    { id: 'klip', label: 'Klip', icon: Scissors },
+    { id: 'motion', label: 'Motion', icon: PlaySquare },
+    { id: 'riwayat', label: 'Riwayat', icon: History },
+    { id: 'pengaturan', label: 'Pengaturan', icon: Settings },
+  ];
+
   return (
-    <aside className="w-[232px] bg-[#07090f] border-r border-[#1f2738] flex flex-col justify-between shrink-0 select-none min-h-screen">
+    <>
+      <aside className="hidden md:flex w-[232px] bg-[#07090f] border-r border-[#1f2738] flex-col justify-between shrink-0 select-none min-h-screen">
       {/* Brand & Navigation */}
       <div className="p-3.5 space-y-5">
         {/* App Brand Header */}
-        <div
-          className="flex flex-col items-center justify-center text-center px-2 py-2 group cursor-pointer transition-transform hover:scale-[1.02]"
+        <button
+          type="button"
+          className="w-full flex flex-col items-center justify-center text-center px-2 py-2 cursor-pointer rounded-lg"
           onClick={() => onSelectView('beranda')}
         >
           <img
             src="/logo.png"
-            alt="CalClip.IN"
-            className="dark-logo h-10 w-auto object-contain transition-transform group-hover:scale-105 drop-shadow-sm"
+            alt="Clip.in"
+            className="dark-logo h-11 w-11 object-contain"
           />
           <img
             src="/logo-light.png"
-            alt="CalClip.IN"
-            className="light-logo h-10 w-auto object-contain transition-transform group-hover:scale-105 drop-shadow-sm"
+            alt="Clip.in"
+            className="light-logo h-11 w-11 object-contain"
           />
-          <div className="mt-2 text-center leading-tight">
-            <div className="font-extrabold text-base text-white tracking-tight flex items-center justify-center gap-1 brand-text">
-              <span>CalClip<span className="text-cyan-400">.IN</span></span>
-            </div>
-            <div className="text-[11px] text-slate-400 font-mono font-medium flex items-center justify-center gap-1 mt-0.5">
-              <span>klip</span>
-              <span className="text-slate-600">•</span>
-              <span>motion AI</span>
+          <div className="mt-1.5 text-center leading-tight">
+            <div className="font-bold text-base text-white tracking-tight flex items-center justify-center gap-0.5 brand-text">
+              <span>Clip<span className="text-cyan-400">.in</span></span>
             </div>
           </div>
-        </div>
+        </button>
 
         {/* Main Nav Items */}
         <nav className="space-y-1">
@@ -140,8 +145,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
 
           <button
+            type="button"
             onClick={() => onSelectView('motion')}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-all ${
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs transition-colors cursor-pointer ${
               currentView === 'motion'
                 ? 'bg-[#0d1f33] border border-cyan-500/40 text-cyan-300 font-bold shadow-sm'
                 : 'text-slate-400 hover:text-white hover:bg-slate-800/40 font-medium'
@@ -232,11 +238,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
           title="Buka Wizard Pemasangan AI"
         >
           <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span className="text-xs font-bold text-slate-200">{activeAi.label}</span>
+            <span className="inline-block h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />
+            <span className="text-xs font-semibold text-slate-200">{activeAi.label}</span>
           </div>
           <div className="text-[10px] text-slate-400 pl-4 leading-relaxed">
             {activeAi.desc}
@@ -260,19 +263,56 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
 
           <button
-            onClick={() => alert('CalClip.IN berjalan dalam mode lokal.')}
+            onClick={() => alert('Clip.in berjalan dalam mode lokal.')}
             className="w-full flex items-center gap-2.5 text-xs text-slate-400 hover:text-rose-400 transition-colors py-1 px-2 rounded-lg hover:bg-slate-800/40"
           >
             <Power className="w-3.5 h-3.5" />
-            <span>Matikan CalClip</span>
+            <span>Matikan Clip.in</span>
           </button>
         </div>
 
-        {/* Template text notice */}
-        <div className="pt-2 text-[10px] text-slate-500 leading-tight">
-          CalClip.IN • Studio Kreatif Berlisensi
+        <div className="pt-2 text-[11px] text-slate-500 leading-tight">
+          Clip.in Studio
         </div>
       </div>
     </aside>
+
+      {/* Mobile Compact Header (<768px, placed after aside so desktop selectors stay primary) */}
+      <header className="md:hidden order-first w-full bg-[#07090f] border-b border-[#1f2738] px-3 py-2 flex items-center justify-between gap-2 shrink-0 select-none">
+        <button
+          type="button"
+          onClick={() => onSelectView('beranda')}
+          className="flex items-center gap-2 shrink-0 cursor-pointer rounded px-1 py-0.5"
+        >
+          <img src="/logo.png" alt="Clip.in" className="dark-logo h-6 w-6 object-contain" />
+          <img src="/logo-light.png" alt="Clip.in" className="light-logo h-6 w-6 object-contain" />
+          <span className="font-bold text-sm text-white brand-text">
+            Clip<span className="text-cyan-400">.in</span>
+          </span>
+        </button>
+
+        <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          {mobileItems.map((item) => {
+            const Icon = item.icon;
+            const active = currentView === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectView(item.id)}
+                className={`px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
+                  active
+                    ? 'bg-[#0d1f33] border border-cyan-500/40 text-cyan-300 font-semibold'
+                    : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
+        </nav>
+      </header>
+    </>
   );
 };

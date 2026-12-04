@@ -5,13 +5,13 @@ using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("CalClip.IN")]
-[assembly: AssemblyDescription("CalClip.IN Desktop Video Clipper & Motion AI Launcher")]
+[assembly: AssemblyTitle("Clip.in")]
+[assembly: AssemblyDescription("Clip.in Desktop Video Clipper & Motion AI Launcher")]
 [assembly: AssemblyConfiguration("")]
-[assembly: AssemblyCompany("CalClip Open Source")]
-[assembly: AssemblyProduct("CalClip.IN")]
-[assembly: AssemblyCopyright("Copyright © 2026 CalClip Open Source")]
-[assembly: AssemblyTrademark("CalClip.IN")]
+[assembly: AssemblyCompany("Clip.in Open Source")]
+[assembly: AssemblyProduct("Clip.in")]
+[assembly: AssemblyCopyright("Copyright © 2026 Clip.in Open Source")]
+[assembly: AssemblyTrademark("Clip.in")]
 [assembly: AssemblyCulture("")]
 [assembly: ComVisible(false)]
 [assembly: AssemblyVersion("2.1.0.0")]

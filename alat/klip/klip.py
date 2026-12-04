@@ -57,14 +57,42 @@ def log(msg: str) -> None:
     print(f"• {msg}", flush=True)
 
 
+def baca_pengaturan_studio() -> dict:
+    """Membaca konfigurasi runtime Studio dari pengaturan_studio.json."""
+    bawaan = {
+        "encoding_video": "gpu",
+        "klip_face_tracking": "yunnet",
+        "klip_kalman_filter": True,
+        "klip_kalman_deadzone": "adaptif",
+        "klip_framing": "medium",
+        "klip_layout": "split",
+        "klip_durasi_min": 15,
+        "klip_durasi_max": 60,
+        "klip_subtitle_karaoke": True,
+    }
+    jalur_cari = [
+        Path(os.environ.get("STUDIO_DATA", Path.home() / "CalClip")) / "pengaturan_studio.json",
+        Path(__file__).resolve().parent.parent.parent / "data" / "pengaturan_studio.json",
+    ]
+    for p in jalur_cari:
+        if p.exists():
+            try:
+                bawaan.update(json.loads(p.read_text(encoding="utf-8")))
+                break
+            except Exception:
+                pass
+    return bawaan
+
+
 _ENCODER_TERPILIH: tuple[str, list[str]] | None = None
 
 
 def deteksi_encoder_hw(paksa_cpu: bool = False) -> tuple[str, list[str]]:
     """Deteksi encoder video terbaik: NVENC (NVIDIA), QSV (Intel), AMF (AMD), atau libx264 (CPU).
-    Otomatis mundur aman ke CPU (libx264) jika GPU tidak ada atau gagal."""
+    Otomatis menghormati pilihan di Pengaturan Studio ('cpu' vs 'gpu')."""
     global _ENCODER_TERPILIH
-    if paksa_cpu:
+    cfg = baca_pengaturan_studio()
+    if paksa_cpu or cfg.get("encoding_video") == "cpu":
         return ("libx264", ["-c:v", "libx264", "-preset", "veryfast", "-crf", "20"])
     if _ENCODER_TERPILIH is not None:
         return _ENCODER_TERPILIH
@@ -458,45 +486,51 @@ _YUNET: dict = {}
 
 def wajah_di(fr, w: int, h: int) -> list[tuple[float, float, float]]:
     """Semua wajah di satu frame: (x tengah, y tengah, lebar) dalam 0..1.
-    Peningkatan Akurasi YuNet ONNX:
-    1) Resolusi adaptif 800px untuk video HD/FHD agar wajah streamer & sudut terdeteksi tajam.
-    2) Dual-pass threshold (0.45 standar, 0.30 fallback sensitif) untuk wajah miring & pencahayaan redup.
-    3) Penentuan titik tengah anatomis berbasis 5 landmark wajah (mata, hidung, mulut) untuk stabilitas ekstra.
+    Menghormati pilihan model deteksi wajah dari Pengaturan Studio:
+    - YuNet ONNX: deep learning 5-landmark presisi tinggi (<10ms).
+    - OpenCV Haar: deteksi bounding box klasik berbasis feature cascade.
     """
     import cv2
+    cfg = baca_pengaturan_studio()
+    mode_tracking = cfg.get("klip_face_tracking", "yunnet")
     lb = 800 if w >= 1280 else 640
     tb = int(h * lb / w)
     kecil = cv2.resize(fr, (lb, tb))
-    model = Path(__file__).resolve().parent / "model" / "face_detection_yunet_2023mar.onnx"
-    if model.exists() and hasattr(cv2, "FaceDetectorYN"):
-        det = _YUNET.get((lb, tb))
-        if det is None:
-            # Score threshold optimal 0.45, NMS 0.30 (Wu et al., 2023)
-            det = _YUNET[(lb, tb)] = cv2.FaceDetectorYN.create(str(model), "", (lb, tb), 0.45, 0.30, 50)
-        else:
-            det.setInputSize((lb, tb))
-        _, f = det.detect(kecil)
-        # Fallback sensitif: jika tidak ada wajah di threshold 0.45, gunakan 0.30 untuk wajah miring/terhalang
-        if f is None or len(f) == 0:
-            det.setScoreThreshold(0.30)
-            _, f = det.detect(kecil)
-            det.setScoreThreshold(0.45)
 
-        if f is not None and len(f) > 0:
-            hasil = []
-            for item in f:
-                x, y, fw, fh = item[:4]
-                # Hitung titik tengah kepala anatomis menggunakan landmark jika tersedia
-                if len(item) >= 14:
-                    re_x, le_x = item[4], item[6]
-                    nose_x = item[8]
-                    cx = (re_x + le_x + 2.0 * nose_x) / (4.0 * lb)
-                    cy = (y + fh * 0.42) / tb  # sedikit di atas tengah agar dahi & rambut tidak terpotong
-                else:
-                    cx = (x + fw / 2.0) / lb
-                    cy = (y + fh * 0.45) / tb
-                hasil.append((float(np.clip(cx, 0.05, 0.95)), float(np.clip(cy, 0.05, 0.95)), float(fw / lb)))
-            return hasil
+    # Jika dipilih YuNet (bawaan skripsi), gunakan ONNX deep learning dengan 5 facial landmarks
+    if mode_tracking not in ("opencv_dnn", "opencv"):
+        model = Path(__file__).resolve().parent / "model" / "face_detection_yunet_2023mar.onnx"
+        if model.exists() and hasattr(cv2, "FaceDetectorYN"):
+            det = _YUNET.get((lb, tb))
+            if det is None:
+                # Score threshold optimal 0.45, NMS 0.30 (Wu et al., 2023)
+                det = _YUNET[(lb, tb)] = cv2.FaceDetectorYN.create(str(model), "", (lb, tb), 0.45, 0.30, 50)
+            else:
+                det.setInputSize((lb, tb))
+            _, f = det.detect(kecil)
+            # Fallback sensitif: jika tidak ada wajah di threshold 0.45, gunakan 0.30 untuk wajah miring/terhalang
+            if f is None or len(f) == 0:
+                det.setScoreThreshold(0.30)
+                _, f = det.detect(kecil)
+                det.setScoreThreshold(0.45)
+
+            if f is not None and len(f) > 0:
+                hasil = []
+                for item in f:
+                    x, y, fw, fh = item[:4]
+                    # Hitung titik tengah kepala anatomis menggunakan landmark jika tersedia
+                    if len(item) >= 14:
+                        re_x, le_x = item[4], item[6]
+                        nose_x = item[8]
+                        cx = (re_x + le_x + 2.0 * nose_x) / (4.0 * lb)
+                        cy = (y + fh * 0.42) / tb  # sedikit di atas tengah agar dahi & rambut tidak terpotong
+                    else:
+                        cx = (x + fw / 2.0) / lb
+                        cy = (y + fh * 0.45) / tb
+                    hasil.append((float(np.clip(cx, 0.05, 0.95)), float(np.clip(cy, 0.05, 0.95)), float(fw / lb)))
+                return hasil
+
+    # Mode Haar Cascade bawaan OpenCV (Metode Komparasi Skripsi)
     haar = cv2.CascadeClassifier(cv2.data.haarcascades + "haarcascade_frontalface_default.xml")
     g = cv2.cvtColor(kecil, cv2.COLOR_BGR2GRAY)
     return [((x + fw / 2) / lb, (y + fh / 2) / tb, fw / lb) for x, y, fw, fh in haar.detectMultiScale(g, 1.1, 4, minSize=(20, 20))]
@@ -771,13 +805,16 @@ def jejak_wajah(file: Path, a: float, b: float, w: int, h: int) -> list[tuple[fl
         suara = amplop_suara(file, a, b, fps)
     except Exception:  # noqa: BLE001 — video tanpa audio
         suara = np.zeros(int((b - a) * fps) + 1)
+    cfg = baca_pengaturan_studio()
+    mode_tracking = cfg.get("klip_face_tracking", "yunnet")
     LB = 800 if w >= 1280 else 640
     sk = LB / w
     TB = int(h * sk)
     yunet = None
-    model = Path(__file__).resolve().parent / "model" / "face_detection_yunet_2023mar.onnx"
-    if model.exists() and hasattr(cv2, "FaceDetectorYN"):
-        yunet = cv2.FaceDetectorYN.create(str(model), "", (LB, TB), 0.45, 0.30, 50)
+    if mode_tracking not in ("opencv_dnn", "opencv"):
+        model = Path(__file__).resolve().parent / "model" / "face_detection_yunet_2023mar.onnx"
+        if model.exists() and hasattr(cv2, "FaceDetectorYN"):
+            yunet = cv2.FaceDetectorYN.create(str(model), "", (LB, TB), 0.45, 0.30, 50)
     n = int((b - a) * fps) + 1
     cap = cv2.VideoCapture(str(file))
     cap.set(cv2.CAP_PROP_POS_MSEC, a * 1000)
@@ -801,7 +838,7 @@ def jejak_wajah(file: Path, a: float, b: float, w: int, h: int) -> list[tuple[fl
             potong[k] = float(np.abs(sd - sidik_lalu).mean()) > 28
         sidik_lalu = sd
         kotak = []
-        if yunet is not None:  # YuNet ONNX: deteksi deep learning multi-pose
+        if yunet is not None:  # YuNet ONNX: deteksi deep learning multi-pose + 5-landmark
             yunet.setInputSize((LB, TB))
             _, hasil = yunet.detect(kecil)
             if hasil is None or len(hasil) == 0:
@@ -812,18 +849,25 @@ def jejak_wajah(file: Path, a: float, b: float, w: int, h: int) -> list[tuple[fl
                 x, y, fw, fh = (int(max(v, 0)) for v in r[:4])
                 score = float(r[14]) if len(r) >= 15 else 1.0
                 if fw > 8 and fh > 8:
-                    kotak.append((x, y, min(fw, LB - x), min(fh, TB - y), score))
+                    # 5-Landmark Anatomical Centering: mata kanan (r[4]), mata kiri (r[6]), hidung berbobot ganda (r[8])
+                    if len(r) >= 14:
+                        cx_anat = float(np.clip((r[4] + r[6] + 2.0 * r[8]) / (4.0 * LB), 0.05, 0.95))
+                    else:
+                        cx_anat = float(np.clip((x + fw / 2.0) / LB, 0.05, 0.95))
+                    kotak.append((x, y, min(fw, LB - x), min(fh, TB - y), score, cx_anat))
         else:
-            kotak = [(x, y, fw, fh, 1.0) for (x, y, fw, fh) in depan.detectMultiScale(abu, 1.1, 5, minSize=(24, 24))]
+            kotak = [(x, y, fw, fh, 1.0, (x + fw / 2.0) / LB)
+                     for (x, y, fw, fh) in depan.detectMultiScale(abu, 1.1, 5, minSize=(24, 24))]
         if not kotak:  # profil hanya bila tidak ada wajah depan (hemat waktu)
-            kotak += [(x, y, fw, fh, 0.8) for (x, y, fw, fh) in profil.detectMultiScale(abu, 1.1, 5, minSize=(24, 24))]
-            kotak += [(LB - x - fw, y, fw, fh, 0.8) for (x, y, fw, fh) in
-                      profil.detectMultiScale(cv2.flip(abu, 1), 1.1, 5, minSize=(24, 24))]
+            kotak += [(x, y, fw, fh, 0.8, (x + fw / 2.0) / LB)
+                      for (x, y, fw, fh) in profil.detectMultiScale(abu, 1.1, 5, minSize=(24, 24))]
+            kotak += [(LB - x - fw, y, fw, fh, 0.8, (LB - x - fw / 2.0) / LB)
+                      for (x, y, fw, fh) in profil.detectMultiScale(cv2.flip(abu, 1), 1.1, 5, minSize=(24, 24))]
         wajah = []
-        for (x, y, fw, fh, bobot) in kotak:
+        for (x, y, fw, fh, bobot, cx_anat) in kotak:
             mulut = cv2.resize(abu[y + int(fh * 0.62):y + fh, x + int(fw * 0.2):x + int(fw * 0.8)], (24, 12)).astype(np.float32)
             atas = cv2.resize(abu[y:y + int(fh * 0.5), x:x + fw], (24, 12)).astype(np.float32)
-            wajah.append({"cx": (x + fw / 2) / LB, "luas": fw * fh / (LB * TB) * bobot, "mulut": mulut, "atas": atas})
+            wajah.append({"cx": cx_anat, "conf": bobot, "luas": fw * fh / (LB * TB) * bobot, "mulut": mulut, "atas": atas})
         # buang wajah dobel (depan & profil di tempat sama)
         unik: list[dict] = []
         for f in sorted(wajah, key=lambda f: -f["luas"]):
@@ -859,6 +903,7 @@ def jejak_wajah(file: Path, a: float, b: float, w: int, h: int) -> list[tuple[fl
 
     awal_shot = [j for j in range(n) if j == 0 or potong[j]]
     target = [float("nan")] * n
+    conf_target = [0.35] * n
     jendela = int(1.5 * fps)
     for si, s0 in enumerate(awal_shot):
         s1 = (awal_shot[si + 1] if si + 1 < len(awal_shot) else n) - 1
@@ -871,7 +916,13 @@ def jejak_wajah(file: Path, a: float, b: float, w: int, h: int) -> list[tuple[fl
             continue
         if len(pusat) == 1:
             for j in range(s0, s1 + 1):
-                target[j] = pusat[0]
+                f = cari(j, pusat[0])
+                if f is not None:
+                    target[j] = f["cx"]
+                    conf_target[j] = float(f.get("conf", 1.0))
+                else:
+                    target[j] = pusat[0]
+                    conf_target[j] = 0.35
             continue
         for j in range(s0, s1 + 1):
             lo, hi = max(s0, j - jendela), min(s1, j + jendela)
@@ -890,47 +941,66 @@ def jejak_wajah(file: Path, a: float, b: float, w: int, h: int) -> list[tuple[fl
                         + 0.5 * luas / ada)
                 if skor > skor_terbaik:
                     terbaik, skor_terbaik = c, skor
-            target[j] = terbaik
+            f_aktif = cari(j, terbaik)
+            if f_aktif is not None:
+                target[j] = f_aktif["cx"]
+                conf_target[j] = float(f_aktif.get("conf", 1.0))
+            else:
+                target[j] = terbaik
+                conf_target[j] = 0.35
     # celah tanpa wajah → posisi terdekat sebelumnya (jangan kembali ke tengah)
     akhir = next((x for x in target if x == x), 0.5)
     for j in range(n):
         if target[j] != target[j]:
             target[j] = akhir
+            conf_target[j] = 0.25
         else:
             akhir = target[j]
 
     # Penerapan Filter Kalman Linear 2D + Dynamic Deadzone Hysteresis untuk Dynamic Auto-Reframing stabil
-    kalman = KalmanFilterLinear2D()
-    kalman.set_state(target[0], 0.5)
+    pakai_kalman = cfg.get("klip_kalman_filter", True)
+    dz_mode = cfg.get("klip_kalman_deadzone", "adaptif")
     dt = 1.0 / fps
     max_vel = 0.85    # pembatasan kecepatan perpindahan kamera (L1-norm velocity clamp)
 
     smoothed = [target[0]] * n
-    for j in range(n):
-        raw_x = target[j]
-        curr_x, _ = kalman.get_pos()
-        vx, _ = kalman.get_vel()
-        lompat_pembicara = abs(raw_x - curr_x) >= 0.16  # perpindahan antar pembicara (kiri ⇄ kanan)
+    if pakai_kalman:
+        kalman = KalmanFilterLinear2D()
+        kalman.set_state(target[0], 0.5)
 
-        if j == 0 or potong[j] or lompat_pembicara:
-            # Shot cut atau pergantian pembicara: reset Kalman agar potong instan (jump cut) tanpa geser lambat
-            kalman.set_state(raw_x, 0.5)
-            smoothed[j] = raw_x
-            continue
+        for j in range(n):
+            raw_x = target[j]
+            curr_x, _ = kalman.get_pos()
+            vx, _ = kalman.get_vel()
+            lompat_pembicara = abs(raw_x - curr_x) >= 0.16  # perpindahan antar pembicara (kiri ⇄ kanan)
 
-        dist = abs(raw_x - curr_x)
-        # Deadzone dinamis: 0.035 saat diam (anti-jitter), 0.012 saat bergerak (responsif & mulus)
-        deadzone = 0.035 if abs(vx) < 0.05 else 0.012
-        meas_x = curr_x + (raw_x - curr_x) * 0.15 if dist < deadzone else raw_x
+            if j == 0 or potong[j] or lompat_pembicara:
+                # Shot cut atau pergantian pembicara: reset Kalman agar potong instan (jump cut) tanpa geser lambat
+                kalman.set_state(raw_x, 0.5)
+                smoothed[j] = raw_x
+                continue
 
-        kalman.predict(dt)
-        kx, _ = kalman.update(meas_x, 0.5, confidence=1.0)
+            dist = abs(raw_x - curr_x)
+            # Deadzone dinamis: agresif (0.10), responsif (0.018), adaptif (0.035 saat diam, 0.012 saat bergerak)
+            if dz_mode == "agresif":
+                deadzone = 0.10
+            elif dz_mode == "responsif":
+                deadzone = 0.018
+            else:
+                deadzone = 0.035 if abs(vx) < 0.05 else 0.012
+            meas_x = curr_x + (raw_x - curr_x) * 0.15 if dist < deadzone else raw_x
 
-        # Velocity clamping
-        max_delta = max_vel * dt
-        dx = float(np.clip(kx - curr_x, -max_delta, max_delta))
-        smoothed[j] = curr_x + dx
-        kalman.state[0] = smoothed[j]
+            kalman.predict(dt)
+            kx, _ = kalman.update(meas_x, 0.5, confidence=conf_target[j])
+
+            # Velocity clamping
+            max_delta = max_vel * dt
+            dx = float(np.clip(kx - curr_x, -max_delta, max_delta))
+            smoothed[j] = curr_x + dx
+            kalman.state[0] = smoothed[j]
+    else:
+        # Tanpa Kalman Filter: pergerakan kamera mengikuti posisi mentah dengan jitter alami per frame
+        smoothed = [target[j] for j in range(n)]
 
     # Konstruksi titik kunci (kunci) untuk filter crop FFmpeg & payload telemetri
     kam = smoothed[0]
@@ -955,7 +1025,20 @@ def jejak_wajah(file: Path, a: float, b: float, w: int, h: int) -> list[tuple[fl
 
 
 def potong_jejak(w: int, h: int, rasio: float, kunci: list[tuple[float, float]], skala: float = 1.0, cy: float = 0.38) -> str:
-    """Crop berasio tetap dengan posisi-x dinamis menurut waktu. skala<1 = zoom in. cy=0.38 mengamankan kepala agar tidak terpotong."""
+    """Crop berasio tetap dengan posisi-x dinamis menurut waktu. skala<1 = zoom in.
+    Menghormati preferensi framing (ketat / proporsional / lebar) dari Pengaturan Studio."""
+    cfg = baca_pengaturan_studio()
+    framing = cfg.get("klip_framing", "medium")
+    if framing in ("close_up", "ketat"):
+        cy = 0.30
+        skala = skala * 0.75
+    elif framing in ("wide", "lebar"):
+        cy = 0.50
+        skala = skala * 1.00
+    else:
+        cy = 0.38
+        skala = skala * 0.88
+
     sk = min(max(float(skala), 0.35), 1.0)
     if w / h > rasio:
         ch = int(h * sk) // 2 * 2
@@ -2046,8 +2129,14 @@ def render_terpilih(keluar: Path, kerja: Path, pilih: str | None, gaya: dict) ->
     if not w:
         _, w, h = info_video(file)
     target = [d for d in daftar if d["no"] in nomor]
+    cfg = baca_pengaturan_studio()
+    mode_tracking = cfg.get("klip_face_tracking", "yunnet")
+    pakai_kalman = cfg.get("klip_kalman_filter", True)
+    dz_mode = cfg.get("klip_kalman_deadzone", "adaptif")
+    current_cfg_sig = f"{mode_tracking}_{pakai_kalman}_{dz_mode}"
+
     for d in daftar:
-        if d.get("jejak"):
+        if d.get("jejak") and d.get("jejak_cfg") == current_cfg_sig:
             _JEJAK_SIAP[(round(d["mulai"], 2), round(d["selesai"], 2))] = d["jejak"]
     for n, d in enumerate(target, 1):
         k = Klip(d["mulai"], d["selesai"], d.get("judul_banner") or d["judul"], d.get("skor", 0),
@@ -2126,7 +2215,10 @@ def main() -> None:
         w, h = info.get("lebar"), info.get("tinggi")
         if not w:
             _, w, h = info_video(file)
+        cfg = baca_pengaturan_studio()
+        current_cfg_sig = f"{cfg.get('klip_face_tracking', 'yunnet')}_{cfg.get('klip_kalman_filter', True)}_{cfg.get('klip_kalman_deadzone', 'adaptif')}"
         d["jejak"] = [[round(t, 2), round(x, 3)] for t, x in jejak_wajah(file, d["mulai"], d["selesai"], w, h)]
+        d["jejak_cfg"] = current_cfg_sig
         (keluar / "klip.json").write_text(json.dumps(daftar, ensure_ascii=False, indent=2), encoding="utf-8")
         print(json.dumps(d["jejak"]))
         return

@@ -152,9 +152,36 @@ export function App() {
 
   // Algorithmic state
   const [activeMode, setActiveMode] = useState<ReframingMode>('SPEAKER_FOLLOW');
-  const [isKalmanEnabled, setIsKalmanEnabled] = useState<boolean>(true);
+  const [isKalmanEnabled, setIsKalmanEnabled] = useState<boolean>(() => {
+    try {
+      const cfg = localStorage.getItem('calclip-studio-config');
+      if (cfg) {
+        const p = JSON.parse(cfg);
+        if (typeof p.klip_kalman_filter === 'boolean') return p.klip_kalman_filter;
+      }
+    } catch {}
+    return true;
+  });
   const [showOverlays, setShowOverlays] = useState<boolean>(true);
   const [isSafeZoneEnabled, setIsSafeZoneEnabled] = useState<boolean>(true);
+
+  // Sync isKalmanEnabled with calclip-studio-config when settings change or navigating views
+  useEffect(() => {
+    const syncKalman = () => {
+      try {
+        const cfg = localStorage.getItem('calclip-studio-config');
+        if (cfg) {
+          const p = JSON.parse(cfg);
+          if (typeof p.klip_kalman_filter === 'boolean') {
+            setIsKalmanEnabled(p.klip_kalman_filter);
+          }
+        }
+      } catch {}
+    };
+    syncKalman();
+    window.addEventListener('storage', syncKalman);
+    return () => window.removeEventListener('storage', syncKalman);
+  }, [currentView]);
 
   // Subtitle styling state
   const [activeStyle, setActiveStyle] = useState<KineticStyleId>('KotakHijau');
@@ -396,7 +423,7 @@ export function App() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `CalClip_Subtitles_${Date.now()}.srt`;
+    a.download = `Clip.in_Subtitles_${Date.now()}.srt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -669,7 +696,7 @@ export function App() {
         const url = URL.createObjectURL(fullBlob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `CalClip_9x16_Output_${Date.now()}.webm`;
+        a.download = `Clip.in_9x16_Output_${Date.now()}.webm`;
         a.click();
         URL.revokeObjectURL(url);
         setIsExporting(false);
@@ -698,7 +725,7 @@ export function App() {
   return (
     <div className="h-screen max-h-screen overflow-hidden bg-[#080c14] text-slate-100 flex flex-col font-sans select-none antialiased">
       {/* Main App Layout: Left Sidebar + Right Content */}
-      <div className="flex-1 min-h-0 flex overflow-hidden">
+      <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
         {/* Left Sidebar */}
         <Sidebar
           currentView={currentView}

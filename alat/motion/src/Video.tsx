@@ -6,6 +6,7 @@ import {
 } from 'remotion';
 import {TEMA, Tema} from './tema';
 import {FilterIlustrasi} from './ilustrasi';
+import {MotionStageEngine, TAYANG_STYLE_IDS} from '../../../src/components/MotionStageEngine';
 
 export const FPS = 30;
 
@@ -14,7 +15,12 @@ export type Adegan = {
   judul: string; // tulisan besar di layar (2–5 kata)
   kunci?: string[]; // kata yang disorot di subtitle
   ikon?: string; // emoji / simbol besar
-  gambar?: string; // SVG objek buatan AI (gambar.mjs, sudah disaring svg-aman.mjs) — dipakai menggantikan emoji
+  gambar?: string; // SVG objek buatan AI (gambar.mjs / studio.py)
+  badge?: string; // label konteks kapital (mis. RUMAH MAEDA, PROKLAMASI 1945)
+  layout?: string; // komposisi adegan motion graphic
+  angka?: string; // tahun / jam / metrik kunci adegan
+  poin?: string[]; // 3 poin kartu infografis adegan
+  aksen?: string; // warna aksen per adegan
   durasi?: number; // detik; diisi otomatis dari panjang suara
   suara?: string; // path di folder public/, mis. suara/01.wav
   klip?: string; // adegan video asli (path di public/, diisi buat.mjs dari file klip.py)
@@ -25,6 +31,7 @@ export type Props = {
   gaya: string; // kunci di TEMA (14 template + 10 ilustrasi: piksel, kapur, emas, ps2, komik, flat, stickman, cgi, bata, clay)
   handle?: string;
   aksen?: string;
+  musik?: string;
   adegan: Adegan[];
 };
 
@@ -358,6 +365,75 @@ const IlustrasiVektor: React.FC<{ikon?: string; teks?: string; aksen: string; fr
           <line x1="120" y1="80" x2="115" y2="115" stroke="#ffffff" strokeWidth="2" opacity="0.6" />
           <line x1="80" y1="80" x2="120" y2="80" stroke="#ffffff" strokeWidth="2" opacity="0.6" />
         </g>
+      </svg>
+    );
+  }
+
+  // 13. Rumah Bersejarah / Maeda / Gedung / Arsitektur
+  if (k.includes('rumah') || k.includes('maeda') || k.includes('gedung') || k.includes('istana') || k.includes('kota')) {
+    return (
+      <svg width={ukuran} height={ukuran} viewBox="0 0 200 200" fill="none">
+        <circle cx="155" cy="42" r="14" fill="#fde047" opacity={0.85 + Math.sin(f / 8) * 0.15} />
+        <polygon points="25,85 100,32 175,85" fill={aksen} stroke="#ffffff" strokeWidth="4" />
+        <rect x="40" y="85" width="120" height="75" rx="4" fill="#0f172a" stroke="#ffffff" strokeWidth="3" />
+        {[55, 85, 115, 145].map((px, idx) => (
+          <rect key={idx} x={px - 3} y="88" width="6" height="70" fill="#cbd5e1" />
+        ))}
+        <rect x="63" y="102" width="20" height="24" rx="2" fill="#facc15" />
+        <rect x="117" y="102" width="20" height="24" rx="2" fill="#facc15" />
+        <path d="M90 160 L90 122 C90 114, 110 114, 110 122 L110 160 Z" fill={aksen} stroke="#fff" strokeWidth="2" />
+        <rect x="30" y="160" width="140" height="8" rx="3" fill="#475569" />
+      </svg>
+    );
+  }
+
+  // 14. Naskah / Teks Proklamasi / Dokumen / Tanda Tangan
+  if (k.includes('naskah') || k.includes('teks') || k.includes('tanda tangan') || k.includes('redaksi') || k.includes('perumus') || k.includes('uud')) {
+    const penX = 85 + Math.sin(f / 5) * 22;
+    return (
+      <svg width={ukuran} height={ukuran} viewBox="0 0 200 200" fill="none">
+        <rect x="45" y="24" width="110" height="148" rx="8" fill="#fef9c3" stroke={aksen} strokeWidth="5" />
+        <rect x="45" y="24" width="110" height="18" rx="4" fill="#dc2626" />
+        <line x1="62" y1="58" x2="138" y2="58" stroke="#1e293b" strokeWidth="5" strokeLinecap="round" />
+        <line x1="62" y1="78" x2="132" y2="78" stroke="#334155" strokeWidth="4" strokeLinecap="round" />
+        <line x1="62" y1="96" x2="125" y2="96" stroke="#334155" strokeWidth="4" strokeLinecap="round" />
+        <line x1="62" y1="114" x2="115" y2="114" stroke="#334155" strokeWidth="4" strokeLinecap="round" />
+        <path d="M62 142 Q75 130 88 144 T100 138" stroke="#dc2626" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        <path d="M108 142 Q122 132 135 144" stroke="#0284c7" strokeWidth="3.5" fill="none" strokeLinecap="round" />
+        <g transform={`translate(${penX}, 128) rotate(-35)`}>
+          <polygon points="0,0 8,-22 -8,-22" fill="#0f172a" stroke="#facc15" strokeWidth="1.5" />
+          <rect x="-6" y="-58" width="12" height="36" rx="3" fill={aksen} stroke="#fff" strokeWidth="1.5" />
+        </g>
+      </svg>
+    );
+  }
+
+  // 15. Proklamasi / Mikrofon Siaran & Bendera Merah Putih
+  if (k.includes('proklamasi') || k.includes('merdeka') || k.includes('kemerdekaan') || k.includes('suara') || k.includes('pidato') || k.includes('radio')) {
+    return (
+      <svg width={ukuran} height={ukuran} viewBox="0 0 200 200" fill="none">
+        <path d="M35 42 Q85 32 135 45 L135 72 Q85 60 35 72 Z" fill="#ef4444" />
+        <path d="M35 72 Q85 60 135 72 L135 100 Q85 88 35 100 Z" fill="#ffffff" />
+        <rect x="88" y="82" width="34" height="52" rx="17" fill="#1e293b" stroke="#ffffff" strokeWidth="4" />
+        <path d="M78 108 C78 145, 132 145, 132 108" stroke={aksen} strokeWidth="5" fill="none" strokeLinecap="round" />
+        <line x1="105" y1="138" x2="105" y2="170" stroke="#ffffff" strokeWidth="5" />
+        <rect x="78" y="168" width="54" height="8" rx="4" fill={aksen} />
+      </svg>
+    );
+  }
+
+  // 16. Tokoh Bangsa / Hatta / Soekarno / Rengasdengklok
+  if (k.includes('hatta') || k.includes('soekarno') || k.includes('rengasdengklok') || k.includes('tokoh') || k.includes('wakil') || k.includes('presiden')) {
+    return (
+      <svg width={ukuran} height={ukuran} viewBox="0 0 200 200" fill="none">
+        <circle cx="100" cy="100" r="68" stroke={aksen} strokeWidth="3" strokeDasharray="8 6" transform={`rotate(${f} 100 100)`} />
+        <circle cx="100" cy="100" r="54" fill="#0f172a" stroke="#ffffff" strokeWidth="3" />
+        <polygon points="68,72 132,72 126,48 74,48" fill="#1e293b" stroke="#ffffff" strokeWidth="2.5" />
+        <circle cx="84" cy="95" r="13" stroke="#facc15" strokeWidth="4" fill="#38bdf822" />
+        <circle cx="116" cy="95" r="13" stroke="#facc15" strokeWidth="4" fill="#38bdf822" />
+        <line x1="97" y1="95" x2="103" y2="95" stroke="#facc15" strokeWidth="4" />
+        <path d="M62 146 C62 122, 138 122, 138 146 Z" fill={aksen} stroke="#ffffff" strokeWidth="3" />
+        <polygon points="100,122 94,145 100,152 106,145" fill="#ef4444" />
       </svg>
     );
   }
@@ -768,8 +844,80 @@ const SatuAdegan: React.FC<{a: Adegan; i: number; n: number; p: Props; durasiFra
 
       {a.suara ? <Audio src={staticFile(a.suara)} /> : null}
       <Label t={t} w={w} i={i} n={n} />
+      {/* Badge Konteks & Metrik Angka di Atas Adegan */}
+      {(a.badge || a.angka) ? (
+        <div style={{position: 'absolute', top: 165, left: 240, right: 90, display: 'flex', alignItems: 'center', gap: 16, zIndex: 40}}>
+          {a.badge ? (
+            <span style={{
+              background: w.aksen,
+              color: kontras(w.aksen),
+              fontFamily: t.fontLabel,
+              fontWeight: 800,
+              fontSize: 26,
+              padding: '8px 20px',
+              borderRadius: 12,
+              letterSpacing: 2,
+              boxShadow: `0 8px 24px ${w.aksen}55`,
+            }}>
+              {a.badge.toUpperCase()}
+            </span>
+          ) : null}
+          {a.angka ? (
+            <span style={{
+              background: 'rgba(15,23,42,0.82)',
+              color: '#fde047',
+              border: `2px solid ${w.aksen}`,
+              fontFamily: t.fontLabel,
+              fontWeight: 800,
+              fontSize: 26,
+              padding: '8px 20px',
+              borderRadius: 12,
+            }}>
+              {a.angka.toUpperCase()}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
       <Ikon a={a} t={t} w={w} i={i} />
       <Judul a={a} t={t} w={w} />
+      {/* Kartu Poin Infografis Kinetik */}
+      {a.poin && a.poin.length > 0 ? (
+        <div style={{
+          position: 'absolute',
+          top: 1120,
+          left: 85,
+          right: 85,
+          display: 'flex',
+          flexWrap: 'wrap',
+          justifyContent: 'center',
+          gap: 16,
+          zIndex: 35,
+        }}>
+          {a.poin.slice(0, 3).map((pt, idx) => {
+            const sPoin = spring({frame: f - 8 - idx * 6, fps, config: {damping: 14}});
+            return (
+              <span
+                key={idx}
+                style={{
+                  background: idx === 0 ? `${w.aksen}dd` : 'rgba(15,23,42,0.86)',
+                  color: idx === 0 ? kontras(w.aksen) : '#ffffff',
+                  border: `2px solid ${w.aksen}`,
+                  padding: '12px 24px',
+                  borderRadius: 16,
+                  fontFamily: t.fontTeks,
+                  fontWeight: 800,
+                  fontSize: 32,
+                  transform: `scale(${sPoin})`,
+                  opacity: sPoin,
+                  boxShadow: '0 12px 28px rgba(0,0,0,0.35)',
+                }}
+              >
+                ✦ {pt}
+              </span>
+            );
+          })}
+        </div>
+      ) : null}
       {t.judul === 'naik' ? (
         <div style={{
           position: 'absolute',
@@ -787,9 +935,49 @@ const SatuAdegan: React.FC<{a: Adegan; i: number; n: number; p: Props; durasiFra
   );
 };
 
+// ── Adegan 12 Dunia Visual Tayang-Grade (100% Identik dengan Live Preview!) ──
+const AdeganTayangStage: React.FC<{
+  a: Adegan;
+  i: number;
+  n: number;
+  p: Props;
+  durasiFrame: number;
+  fGlobal: number;
+}> = ({a, i, n, p, durasiFrame, fGlobal}) => {
+  const fLokal = useCurrentFrame();
+  const prog = Math.max(0, Math.min(1, fLokal / Math.max(1, durasiFrame)));
+  return (
+    <AbsoluteFill style={{background: '#000', overflow: 'hidden'}}>
+      {a.suara ? <Audio src={staticFile(a.suara)} /> : null}
+      <div
+        style={{
+          width: 360,
+          height: 640,
+          transform: 'scale(3)',
+          transformOrigin: 'top left',
+          position: 'relative',
+        }}
+      >
+        <MotionStageEngine
+          scene={a}
+          sceneIndex={i}
+          totalScenes={n}
+          currentTime={fGlobal / FPS}
+          isPlaying={true}
+          projectTitle={p.judul || ''}
+          styleId={p.gaya}
+          sceneProgressOverride={prog}
+          frameOverride={fGlobal}
+        />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 // ── Root Video Component ────────────────────────────────────────────────────
 export const Video: React.FC<Props> = (p) => {
   const f = useCurrentFrame();
+  const isTayangWorld = TAYANG_STYLE_IDS.has(p.gaya);
   const t = temaDari(p);
   const aksen = p.aksen ?? t.aksen;
   const total = totalFrame(p);
@@ -803,8 +991,38 @@ export const Video: React.FC<Props> = (p) => {
   });
   dari = 0;
 
+  if (isTayangWorld) {
+    return (
+      <AbsoluteFill style={{background: '#000'}}>
+        {p.musik ? <Audio src={staticFile(p.musik)} volume={0.14} /> : null}
+        {p.adegan.map((a, i) => {
+          const d = frameAdegan(a);
+          const el = (
+            <Sequence key={i} from={dari} durationInFrames={d}>
+              {a.klip ? (
+                <AdeganKlip a={a} p={p} />
+              ) : (
+                <AdeganTayangStage
+                  a={a}
+                  i={i}
+                  n={p.adegan.length}
+                  p={p}
+                  durasiFrame={d}
+                  fGlobal={f}
+                />
+              )}
+            </Sequence>
+          );
+          dari += d;
+          return el;
+        })}
+      </AbsoluteFill>
+    );
+  }
+
   return (
     <AbsoluteFill style={{fontFamily: t.fontTeks, background: '#000'}}>
+      {p.musik ? <Audio src={staticFile(p.musik)} volume={0.14} /> : null}
       {t.efek ? <FilterIlustrasi /> : null}
       {!t.panel ? <t.Latar f={f} i={iAktif} n={p.adegan.length} aksen={aksen} judul={p.adegan[iAktif]?.judul ?? ''} /> : null}
 
@@ -850,7 +1068,7 @@ export const Video: React.FC<Props> = (p) => {
         zIndex: 50,
       }}>
         <span style={{width: 10, height: 10, borderRadius: '50%', background: aksen, boxShadow: `0 0 10px ${aksen}`}} />
-        <span>{p.handle || '@calclip.in'}</span>
+        <span>{p.handle || '@clip.in'}</span>
       </div>
 
       {/* Global Bottom Progress Bar */}

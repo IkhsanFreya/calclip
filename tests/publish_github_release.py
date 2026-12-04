@@ -77,7 +77,10 @@ Silakan unduh berkas aplikasi resmi pada daftar **Assets** di bawah:
 - **Shot Transisi Otomatis**: Transisi otomatis antara layar penuh 9:16 (saat menyorot 1 pembicara) dan Split 2 Layar (saat kamera melebar memperlihatkan 2 orang pembicara).
 - **Backend Face & Speaker Clustering**: Pelacakan cerdas via endpoint `/api/deteksi-podcast` dan `/api/deteksi-facecam`.
 
-#### ⚡ Render Satuan & Download Header Rapi
+#### ⚡ Render Satuan, Unggah Lokal, & Antarmuka Minimalis
+- **Unggah Video Lokal Stabil**: Penanganan stream berkas lokal (`.mp4`, `.mov`, `.mkv`) via `/api/unggah` dengan pelacakan progres unggah dan dekoding nama berkas aman.
+- **5-Landmark & Confidence Real-Time**: Pelacakan YuNet menyuplai *confidence* per frame dan centering anatomis mata-hidung langsung ke `KalmanFilterLinear2D`.
+- **Antarmuka Minimalis Seragam**: Desain bersih konsisten di Beranda, Klip, Motion, Riwayat, dan Pengaturan (Mode Gelap & Terang, navigasi keyboard, serta dukungan aksesibilitas).
 - **Tombol "Render Klip Ini"**: Kemampuan merender hanya satu klip terpilih tanpa harus merender semua klip dalam daftar.
 - **Direct Download Headers**: Penanganan header HTTP `Content-Disposition: attachment` pada endpoint berkas video untuk mencegah eror unduhan browser.
 

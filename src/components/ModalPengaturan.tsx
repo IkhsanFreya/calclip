@@ -56,10 +56,10 @@ export const ModalPengaturan: React.FC<ModalPengaturanProps> = ({
         {/* Modal Header */}
         <div className="p-6 border-b border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/logo.png" alt="CalClip.IN" className="dark-logo h-8 w-auto object-contain shrink-0" />
-            <img src="/logo-light.png" alt="CalClip.IN" className="light-logo h-8 w-auto object-contain shrink-0" />
+            <img src="/logo.png" alt="Clip.in" className="dark-logo h-9 w-9 object-contain shrink-0" />
+            <img src="/logo-light.png" alt="Clip.in" className="light-logo h-9 w-9 object-contain shrink-0" />
             <div>
-              <div className="font-bold text-sm text-white brand-text">Pemasangan CalClip.IN</div>
+              <div className="font-bold text-sm text-white brand-text">Pemasangan Clip.in</div>
               <div className="text-xs text-slate-400">Klip + Motion • gratis • jalan di laptopmu</div>
             </div>
           </div>
@@ -101,7 +101,7 @@ export const ModalPengaturan: React.FC<ModalPengaturanProps> = ({
             <div className="space-y-4">
               <h2 className="text-lg font-bold text-white">Persyaratan Sistem</h2>
               <p className="text-xs text-slate-400">
-                CalClip.IN dirancang untuk berjalan 100% lokal di laptopmu tanpa memerlukan langganan cloud berbayar.
+                Clip.in dirancang untuk berjalan 100% lokal di laptopmu tanpa memerlukan langganan cloud berbayar.
               </p>
               <div className="bg-[#0b0f19] border border-slate-800 rounded-xl p-4 space-y-3">
                 <div className="flex items-center justify-between text-xs">
