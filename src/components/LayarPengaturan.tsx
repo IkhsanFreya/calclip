@@ -110,10 +110,10 @@ interface StatusAIData {
 const translations = {
   id: {
     title: 'Pengaturan',
-    subtitle: 'Konfigurasi sistem Clip.in AI, integrasi agen ACP, parameter framing skripsi, dan mesin render lokal.',
-    badge_edition: 'v2.1.0 • Edisi Skripsi',
+    subtitle: 'Konfigurasi sistem Clip.in AI, integrasi agen lokal, parameter framing 9:16, dan mesin render.',
+    badge_edition: 'v2.1.0 · Studio Lokal',
     tab_klip: 'Klip Video',
-    tab_klip_desc: 'Skripsi: YuNet, Kalman 2D & kurasi klip',
+    tab_klip_desc: 'YuNet, Kalman 2D & kurasi klip',
     tab_motion: 'Motion Video',
     tab_motion_desc: 'Agen AI, model sutradara & narasi',
     tab_skill: 'Skill',
@@ -162,16 +162,16 @@ const translations = {
     btn_test_notification: 'Kirim notifikasi percobaan',
 
     // Klip
-    klip_title: 'Klip Video & Deteksi Wajah (Usulan Skripsi)',
+    klip_title: 'Klip Video & Pelacakan Wajah',
     klip_subtitle: 'Parameter algoritma deteksi wajah YuNet, filter peredam Kalman Linear 2D, auto-reframing 9:16, dan AI kurasi momen klip.',
     klip_model_title: 'Model Deteksi & Tracking Wajah',
     klip_model_desc: 'Memilih model pengenalan wajah untuk framing kamera otomatis pada video podcast/wawancara.',
     klip_kalman_title: 'Linear 2D Kalman Filter',
-    klip_kalman_badge: 'Peredam Jitter Skripsi',
+    klip_kalman_badge: 'Peredam Jitter',
     klip_kalman_desc: 'Mengestimasi lintasan trajektori kamera kontinu dengan vektor keadaan [x, y, vx, vy] agar kamera vertikal 9:16 tidak bergetar.',
     klip_deadzone_title: 'Dynamic Deadzone Hysteresis',
     klip_deadzone_desc: 'Ambang toleransi gerak kepala sebelum kamera bergerak: mencegah goyangan saat pembicara hanya mengangguk.',
-    klip_deadzone_adaptif: 'Adaptif (Skripsi)',
+    klip_deadzone_adaptif: 'Adaptif (Bawaan)',
     klip_deadzone_agresif: 'Agresif (Tenang)',
     klip_deadzone_responsif: 'Responsif (Gesit)',
     klip_framing_title: 'Framing & Safe Area Wajah',
@@ -844,11 +844,11 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
   const isGeminiKeyReady = Boolean(statusAI?.gemini?.kunci);
 
   return (
-    <div className="w-full h-full flex flex-col bg-slate-50 dark:bg-[#080a0f] text-slate-800 dark:text-slate-200 select-none overflow-hidden">
+    <div className="w-full h-full flex flex-col bg-zinc-50 dark:bg-[#0f0f10] text-zinc-800 dark:text-zinc-200 select-none overflow-hidden">
       {/* ── HEADER ──────────────────────────────────────────────────────── */}
-      <div className="px-6 py-4 border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0b0e16] flex items-center justify-between shrink-0">
+      <div className="px-6 py-4 border-b border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111113] flex items-center justify-between shrink-0">
         <div>
-          <h1 className="font-display text-2xl sm:text-[1.75rem] font-bold text-slate-900 dark:text-white flex items-center gap-2 leading-tight">
+          <h1 className="font-display text-2xl sm:text-[1.75rem] font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2 leading-tight">
             <span>{t('title')}</span>
             {isSaving && <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />}
             {saveSuccessMsg && (
@@ -857,18 +857,18 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
               </span>
             )}
           </h1>
-          <p className="text-xs text-slate-600 dark:text-slate-400 mt-0.5">{t('subtitle')}</p>
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 mt-0.5">{t('subtitle')}</p>
         </div>
 
-        <div className="text-xs font-mono text-slate-500 dark:text-slate-400">
+        <span className="studio-kbd shrink-0">
           {t('badge_edition')}
-        </div>
+        </span>
       </div>
 
       {/* ── KONTEN DUA KOLOM (Tab Vertikal Kiri + Form Kanan) ─────────── */}
       <div className="flex-1 flex min-h-0 overflow-hidden">
         {/* Kolom Kiri: Tab Vertikal */}
-        <div className="w-60 lg:w-64 shrink-0 border-r border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0b0e16] p-3.5 space-y-1 overflow-y-auto">
+        <div className="w-60 lg:w-64 shrink-0 border-r border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111113] p-4 space-y-1 overflow-y-auto">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -876,16 +876,16 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`w-full text-left px-3 py-2.5 rounded-lg text-xs font-semibold transition-colors flex items-center gap-3 cursor-pointer ${
+                className={`w-full text-left px-3 py-2.5 rounded-lg text-xs transition-colors flex items-center gap-3 cursor-pointer ${
                   isActive
-                    ? 'bg-slate-200 dark:bg-[#141926] border border-slate-300 dark:border-cyan-400/40 text-slate-900 dark:text-cyan-300'
-                    : 'text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-white/[0.04] hover:text-slate-900 dark:hover:text-white border border-transparent'
+                    ? 'studio-seg-active font-medium'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-white/[0.04] hover:text-zinc-900 dark:hover:text-zinc-100 border border-transparent font-normal'
                 }`}
               >
-                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-cyan-400' : 'text-slate-600 dark:text-slate-400'}`} />
+                <Icon className={`w-4 h-4 shrink-0 ${isActive ? 'text-zinc-900 dark:text-zinc-100' : 'text-zinc-500 dark:text-zinc-400'}`} />
                 <div className="truncate">
                   <div>{tab.label}</div>
-                  <div className="text-[11px] font-normal text-slate-600 dark:text-slate-400 mt-0.5 truncate">{tab.desc}</div>
+                  <div className="text-[11px] font-normal text-zinc-500 dark:text-zinc-400 mt-0.5 truncate">{tab.desc}</div>
                 </div>
               </button>
             );
@@ -1625,22 +1625,22 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
           {activeTab === 'klip' && (
             <div className="space-y-6">
               <div>
-                <h3 className="text-sm font-bold text-slate-900 dark:text-white mb-1">{t('klip_title')}</h3>
-                <p className="text-xs text-slate-600 dark:text-slate-400">{t('klip_subtitle')}</p>
+                <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100 mb-1">{t('klip_title')}</h2>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400">{t('klip_subtitle')}</p>
               </div>
 
               {/* Algoritma Face Tracking */}
-              <div className="p-4 rounded-2xl bg-white dark:bg-[#0c101a] border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="studio-card p-4 space-y-3">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">{t('klip_model_title')}</h4>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">{t('klip_model_desc')}</p>
+                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">{t('klip_model_title')}</h3>
+                  <p className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5">{t('klip_model_desc')}</p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                   {[
                     {
                       id: 'yunnet',
                       label: 'YuNet (FaceDetectorYN)',
-                      badge: lang === 'en' ? 'Primary Thesis Model' : 'Model Utama Skripsi',
+                      badge: lang === 'en' ? 'Recommended' : 'Rekomendasi',
                       desc: lang === 'en'
                         ? 'Ultra-fast ONNX deep learning in OpenCV (<10ms). High precision 5-point facial landmarks.'
                         : 'Deep learning ONNX ultra-cepat di OpenCV (<10ms). Landmark 5-titik wajah presisi tinggi.',
@@ -1648,10 +1648,10 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
                     {
                       id: 'opencv_dnn',
                       label: 'OpenCV Haar / DNN',
-                      badge: lang === 'en' ? 'Comparison Method' : 'Metode Komparasi',
+                      badge: lang === 'en' ? 'Baseline' : 'Pembanding',
                       desc: lang === 'en'
-                        ? 'Classic bounding box detector based on Haar features & Caffe model for thesis comparative benchmarks.'
-                        : 'Model bounding box klasik berbasis Haar feature & Caffe model untuk analisis komparasi skripsi.',
+                        ? 'Classic bounding box detector based on Haar features & Caffe model for baseline comparison.'
+                        : 'Model bounding box klasik berbasis Haar feature & Caffe model sebagai opsi pembanding.',
                     },
                     {
                       id: 'dual_cam',
@@ -1665,20 +1665,20 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
                     <div
                       key={fm.id}
                       onClick={() => updateConfig({ klip_face_tracking: fm.id as any })}
-                      className={`p-3.5 rounded-xl border text-left cursor-pointer transition-all flex flex-col justify-between ${
+                      className={`p-3 rounded-lg border text-left cursor-pointer transition-colors flex flex-col justify-between ${
                         config.klip_face_tracking === fm.id
-                          ? 'bg-cyan-500/10 dark:bg-cyan-950/20 border-cyan-500/40 text-cyan-800 dark:text-cyan-300 ring-1 ring-cyan-500/30'
-                          : 'bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300'
+                          ? 'studio-seg-active'
+                          : 'bg-zinc-50 dark:bg-[#0f0f10] border-zinc-200 dark:border-white/[0.07] text-zinc-600 dark:text-zinc-400 hover:border-zinc-300 dark:hover:border-white/[0.16]'
                       }`}
                     >
                       <div>
                         <div className="flex items-center justify-between gap-1 mb-1">
-                          <span className="text-xs font-bold">{fm.label}</span>
+                          <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100">{fm.label}</span>
                         </div>
-                        <span className="text-[9px] font-mono font-semibold px-1.5 py-0.5 rounded bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border border-cyan-500/20">
+                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-white/[0.06] text-zinc-700 dark:text-zinc-300 border border-zinc-300/60 dark:border-white/[0.08]">
                           {fm.badge}
                         </span>
-                        <div className="text-[10px] mt-2 opacity-80 leading-relaxed">{fm.desc}</div>
+                        <div className="text-[11px] mt-2 text-zinc-600 dark:text-zinc-400 leading-relaxed">{fm.desc}</div>
                       </div>
                     </div>
                   ))}
@@ -1686,17 +1686,17 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
               </div>
 
               {/* Penstabil Kamera & Framing (Grouped Card Kompak) */}
-              <div className="p-4 rounded-xl bg-white dark:bg-[#0c101a] border border-slate-200 dark:border-slate-800 space-y-3.5">
+              <div className="studio-card p-4 space-y-4">
                 {/* Baris 1: Kalman Filter */}
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                       <span>{t('klip_kalman_title')}</span>
-                      <span className="text-[9px] font-mono px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
+                      <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/20">
                         {t('klip_kalman_badge')}
                       </span>
-                    </h4>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">{t('klip_kalman_desc')}</p>
+                    </h3>
+                    <p className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5">{t('klip_kalman_desc')}</p>
                   </div>
                   <label className="relative inline-flex items-center cursor-pointer shrink-0 ml-3">
                     <input
@@ -1705,17 +1705,17 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
                       onChange={(e) => updateConfig({ klip_kalman_filter: e.target.checked })}
                       className="sr-only peer"
                     />
-                    <div className="w-11 h-6 bg-slate-300 peer-focus:outline-hidden rounded-full peer dark:bg-slate-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-slate-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-cyan-500"></div>
+                    <div className="w-11 h-6 bg-zinc-300 peer-focus:outline-hidden rounded-full peer dark:bg-zinc-800 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-zinc-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:bg-cyan-500"></div>
                   </label>
                 </div>
 
                 {/* Baris 2: Deadzone Hysteresis */}
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+                <div className="pt-3 border-t border-zinc-200 dark:border-white/[0.06] flex items-center justify-between gap-3">
                   <div>
-                    <h5 className="text-xs font-bold text-slate-900 dark:text-white">{t('klip_deadzone_title')}</h5>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">{t('klip_deadzone_desc')}</p>
+                    <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">{t('klip_deadzone_title')}</h4>
+                    <p className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5">{t('klip_deadzone_desc')}</p>
                   </div>
-                  <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-lg border border-slate-200 dark:border-slate-800 shrink-0 ml-3">
+                  <div className="flex items-center gap-1 bg-zinc-100 dark:bg-[#0f0f10] p-1 rounded-lg border border-zinc-200 dark:border-white/[0.06] shrink-0">
                     {[
                       { id: 'adaptif', label: t('klip_deadzone_adaptif') },
                       { id: 'agresif', label: t('klip_deadzone_agresif') },
@@ -1724,10 +1724,10 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
                       <button
                         key={dz.id}
                         onClick={() => updateConfig({ klip_kalman_deadzone: dz.id as any })}
-                        className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
                           config.klip_kalman_deadzone === dz.id
-                            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            ? 'studio-seg-active font-medium'
+                            : 'border border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
                         }`}
                       >
                         {dz.label}
@@ -1737,12 +1737,12 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
                 </div>
 
                 {/* Baris 3: Framing Safe Area */}
-                <div className="pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between">
+                <div className="pt-3 border-t border-zinc-200 dark:border-white/[0.06] flex items-center justify-between gap-3">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">{t('klip_framing_title')}</h4>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">{t('klip_framing_desc')}</p>
+                    <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">{t('klip_framing_title')}</h4>
+                    <p className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5">{t('klip_framing_desc')}</p>
                   </div>
-                  <div className="flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-lg border border-slate-200 dark:border-slate-800 shrink-0 ml-3">
+                  <div className="flex items-center gap-1 bg-zinc-100 dark:bg-[#0f0f10] p-1 rounded-lg border border-zinc-200 dark:border-white/[0.06] shrink-0">
                     {[
                       { id: 'close_up', label: t('klip_framing_close') },
                       { id: 'medium', label: t('klip_framing_medium') },
@@ -1751,10 +1751,10 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
                       <button
                         key={fr.id}
                         onClick={() => updateConfig({ klip_framing: fr.id as any })}
-                        className={`px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-md text-xs transition-colors cursor-pointer ${
                           config.klip_framing === fr.id
-                            ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
-                            : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                            ? 'studio-seg-active font-medium'
+                            : 'border border-transparent text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
                         }`}
                       >
                         {fr.label}
@@ -1765,19 +1765,19 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
               </div>
 
               {/* AI Kurator Momen Klip */}
-              <div className="p-4 rounded-xl bg-white dark:bg-[#0f172a] border border-slate-200 dark:border-slate-800 space-y-3">
+              <div className="studio-card p-4 space-y-3">
                 <div>
-                  <h4 className="text-xs font-bold text-slate-900 dark:text-white">
+                  <h3 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
                     {t('klip_ai_title')}
-                  </h4>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">{t('klip_ai_desc')}</p>
+                  </h3>
+                  <p className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5">{t('klip_ai_desc')}</p>
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {[
                     {
                       id: 'lokal',
-                      name: lang === 'en' ? 'Local AI (Thesis Default)' : 'AI Lokal (Bawaan Skripsi)',
-                      badge: lang === 'en' ? '100% Offline • Free' : '100% Offline • Bebas Kuota',
+                      name: lang === 'en' ? 'Local AI (Default)' : 'AI Lokal (Bawaan)',
+                      badge: lang === 'en' ? 'Offline · Free' : 'Offline · Gratis',
                       desc: lang === 'en'
                         ? 'Audio energy spikes & hook keywords detection without external models.'
                         : 'Analisis lonjakan energi audio dan kata kunci hook tanpa model eksternal.',
@@ -1810,20 +1810,20 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
                     <div
                       key={item.id}
                       onClick={() => updateConfig({ klip_ai: item.id as any })}
-                      className={`p-3 rounded-xl border text-left cursor-pointer transition-all flex flex-col justify-between ${
+                      className={`p-3 rounded-lg border text-left cursor-pointer transition-colors flex flex-col justify-between ${
                         (config.klip_ai || 'lokal') === item.id
-                          ? 'bg-cyan-500/10 dark:bg-cyan-950/20 border-cyan-500/40 text-cyan-800 dark:text-cyan-300 ring-1 ring-cyan-500/30'
-                          : 'bg-slate-50 dark:bg-slate-900/40 border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:border-slate-300 dark:hover:border-slate-700'
+                          ? 'studio-seg-active'
+                          : 'bg-zinc-50 dark:bg-[#0f0f10] border-zinc-200 dark:border-white/[0.07] text-zinc-700 dark:text-zinc-300 hover:border-zinc-300 dark:hover:border-white/[0.16]'
                       }`}
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-1 mb-1">
-                          <span className="text-xs font-bold">{item.name}</span>
-                          <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                        <div className="flex items-center justify-between gap-2 mb-1">
+                          <span className="text-xs font-medium text-zinc-900 dark:text-zinc-100">{item.name}</span>
+                          <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-zinc-200/70 dark:bg-white/[0.06] text-zinc-700 dark:text-zinc-300 shrink-0">
                             {item.badge}
                           </span>
                         </div>
-                        <div className="text-[10px] opacity-80 leading-relaxed">{item.desc}</div>
+                        <div className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed">{item.desc}</div>
                       </div>
                     </div>
                   ))}
@@ -1831,12 +1831,12 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
               </div>
 
               {/* Durasi & Subtitle (Grouped Card Kompak) */}
-              <div className="p-4 rounded-xl bg-white dark:bg-[#0c101a] border border-slate-200 dark:border-slate-800 space-y-3.5">
+              <div className="studio-card p-4 space-y-4">
                 {/* Baris Durasi */}
                 <div className="flex items-center justify-between">
                   <div>
-                    <h4 className="text-xs font-bold text-slate-900 dark:text-white">{t('klip_durasi_title')}</h4>
-                    <p className="text-[11px] text-slate-600 dark:text-slate-400 mt-0.5">{t('klip_durasi_desc')}</p>
+                    <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">{t('klip_durasi_title')}</h4>
+                    <p className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5">{t('klip_durasi_desc')}</p>
                   </div>
                   <div className="flex items-center gap-2 font-mono text-xs shrink-0 ml-3">
                     <input

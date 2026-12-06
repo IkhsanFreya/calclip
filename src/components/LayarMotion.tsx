@@ -152,9 +152,9 @@ const DEFAULT_AGENTS: AgentOption[] = [
     name: 'AI Lokal (Heuristik)',
     isInstalled: true,
     statusLabel: 'Offline',
-    defaultModel: 'Clip.in Heuristik Skripsi',
+    defaultModel: 'Clip.in Lokal',
     models: [
-      'Clip.in Heuristik Skripsi',
+      'Clip.in Lokal',
     ],
   },
   {
@@ -930,90 +930,90 @@ export const LayarMotion: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-h-screen motion-studio-root bg-slate-50 dark:bg-[#080a0f] text-slate-800 dark:text-slate-100 flex flex-col font-sans select-none overflow-x-hidden">
+    <div className="flex-1 min-h-screen motion-studio-root bg-zinc-50 dark:bg-[#0f0f10] text-zinc-800 dark:text-zinc-100 flex flex-col font-sans select-none overflow-x-hidden">
       
       {/* ── TOP HEADER BAR ── */}
-      <header className="h-14 border-b border-slate-200 dark:border-white/[0.08] bg-white dark:bg-[#0b0e16] motion-header px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
+      <header className="h-14 border-b border-zinc-200 dark:border-white/[0.08] bg-white dark:bg-[#111113] motion-header px-3 sm:px-4 flex items-center justify-between gap-2 shrink-0">
         
         {/* Left: Project Title & Format Subtitle & Panel Toggle */}
         <div className="flex items-center gap-2 min-w-0 flex-1">
           <button
             type="button"
             onClick={() => setIsHistoryOpen(!isHistoryOpen)}
-            className={`p-1.5 rounded-xl border transition-colors cursor-pointer shrink-0 ${
+            className={`p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
               isHistoryOpen
-                ? 'bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700 shadow-xs'
-                : 'bg-slate-100 hover:bg-slate-200 dark:bg-slate-800/60 dark:hover:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white border-slate-200 dark:border-slate-700/60'
+                ? 'bg-zinc-200 dark:bg-[#232325] text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-white/[0.14]'
+                : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-[#19191b] dark:hover:bg-[#232325] text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 border-zinc-200 dark:border-white/[0.08]'
             }`}
             title={isHistoryOpen ? "Sembunyikan Riwayat Sesi" : "Tampilkan Riwayat Sesi"}
           >
             <PanelLeft className="w-4 h-4" />
           </button>
           <div className="flex items-center gap-1.5 min-w-0">
-            <span className="font-extrabold text-sm text-slate-900 dark:text-white tracking-tight flex items-center gap-1.5 min-w-0">
+            <span className="font-semibold text-sm text-zinc-900 dark:text-zinc-100 tracking-tight flex items-center gap-1.5 min-w-0">
               <span className="truncate max-w-[115px] xl:max-w-[180px]" title={activeProjectTitle || 'Chat Baru'}>
                 {activeProjectTitle || 'Chat Baru'}
               </span>
             </span>
           </div>
-          <div className="hidden 2xl:flex items-center gap-1.5 text-[11px] font-mono text-slate-500 dark:text-slate-400 border-l border-slate-300 dark:border-slate-700/60 pl-3 whitespace-nowrap">
+          <div className="hidden 2xl:flex items-center gap-1.5 text-[11px] font-mono text-zinc-500 dark:text-zinc-400 border-l border-zinc-300 dark:border-white/[0.1] pl-3 whitespace-nowrap">
             {scenes.length > 0 ? (
               <>
                 <span>Explainer</span>
-                <span className="text-slate-600">•</span>
-                <span className="text-cyan-600 dark:text-cyan-400 font-semibold">9:16</span>
-                <span className="text-slate-600">•</span>
-                <span className="text-slate-400 font-medium font-mono">{activeAgent.name}</span>
+                <span className="text-zinc-600">·</span>
+                <span className="studio-kbd">9:16</span>
+                <span className="text-zinc-600">·</span>
+                <span className="text-zinc-400 font-medium font-mono">{activeAgent.name}</span>
               </>
             ) : (
-              <span className="text-slate-400 dark:text-slate-500 italic">Belum ada video terlampir</span>
+              <span className="text-zinc-400 dark:text-zinc-500">Belum ada video terlampir</span>
             )}
           </div>
         </div>
 
-        {/* Center: Tabs matching Tayang Studio (01 Chat, 02 Video, 03 Gaya, 04 Jadwal) */}
-        <div className="flex items-center motion-tabs-container bg-slate-100 dark:bg-[#05080e] p-1 rounded-xl border border-slate-200 dark:border-slate-800 shrink-0 whitespace-nowrap">
+        {/* Center: Tabs (Chat, Video, Gaya, Jadwal) */}
+        <div className="flex items-center motion-tabs-container bg-zinc-100 dark:bg-[#0f0f10] p-1 rounded-lg border border-zinc-200 dark:border-white/[0.08] shrink-0 whitespace-nowrap">
           <button
             onClick={() => setActiveTab('chat')}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'chat'
-                ? 'motion-tab-btn-active bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 shadow-xs'
-                : 'motion-tab-btn-inactive text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'motion-tab-btn-active studio-seg-active'
+                : 'motion-tab-btn-inactive text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border border-transparent'
             }`}
           >
             <MessageSquare className="w-3.5 h-3.5" />
-            <span>01 Chat</span>
+            <span>Chat</span>
           </button>
           <button
             onClick={() => {
               setActiveTab('videos');
               muatProyekMotion();
             }}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'videos'
-                ? 'motion-tab-btn-active bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 shadow-xs'
-                : 'motion-tab-btn-inactive text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'motion-tab-btn-active studio-seg-active'
+                : 'motion-tab-btn-inactive text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border border-transparent'
             }`}
           >
             <Film className="w-3.5 h-3.5" />
-            <span>02 Video</span>
+            <span>Video</span>
             {motionProjects.length > 0 && (
-              <span className="text-[10px] bg-slate-200 dark:bg-slate-800 px-1.5 py-0.2 rounded-full font-mono text-slate-700 dark:text-slate-300">
+              <span className="text-[10px] bg-zinc-200 dark:bg-zinc-800 px-1.5 py-0.5 rounded font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
                 {motionProjects.length}
               </span>
             )}
           </button>
           <button
             onClick={() => setActiveTab('styles')}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'styles'
-                ? 'motion-tab-btn-active bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 shadow-xs'
-                : 'motion-tab-btn-inactive text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'motion-tab-btn-active studio-seg-active'
+                : 'motion-tab-btn-inactive text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border border-transparent'
             }`}
           >
             <Palette className="w-3.5 h-3.5" />
-            <span>03 Gaya</span>
-            <span className="text-[10px] bg-slate-200 dark:bg-slate-800 px-1.5 py-0.2 rounded-full font-mono text-slate-700 dark:text-slate-300">
+            <span>Gaya</span>
+            <span className="text-[10px] bg-zinc-200 dark:bg-zinc-800 px-1.5 py-0.5 rounded font-mono tabular-nums text-zinc-700 dark:text-zinc-300">
               {allStyles.length}
             </span>
           </button>
@@ -1022,16 +1022,16 @@ export const LayarMotion: React.FC = () => {
               setActiveTab('schedule');
               muatStylesDanJadwal();
             }}
-            className={`px-3 py-1 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-all cursor-pointer ${
+            className={`px-3 py-1 rounded-md text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer ${
               activeTab === 'schedule'
-                ? 'motion-tab-btn-active bg-white dark:bg-slate-800 text-slate-900 dark:text-white border border-slate-200 dark:border-slate-700 shadow-xs'
-                : 'motion-tab-btn-inactive text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                ? 'motion-tab-btn-active studio-seg-active'
+                : 'motion-tab-btn-inactive text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 border border-transparent'
             }`}
           >
             <Calendar className="w-3.5 h-3.5" />
-            <span>04 Jadwal</span>
+            <span>Jadwal</span>
             {scheduleItems.length > 0 && (
-              <span className="text-[10px] bg-cyan-500/20 text-cyan-400 px-1.5 py-0.2 rounded-md font-mono">
+              <span className="text-[10px] bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 px-1.5 py-0.5 rounded font-mono tabular-nums">
                 {scheduleItems.length}
               </span>
             )}
@@ -1039,17 +1039,17 @@ export const LayarMotion: React.FC = () => {
         </div>
 
         {/* Right: Actions */}
-        <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+        <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
           <button
             onClick={() => setIsPreviewOpen(!isPreviewOpen)}
-            className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer border shrink-0 ${
+            className={`px-2.5 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition-colors cursor-pointer border shrink-0 ${
               isPreviewOpen
-                ? 'bg-slate-200 dark:bg-slate-800 text-slate-900 dark:text-white border-slate-300 dark:border-slate-700'
-                : 'bg-transparent text-slate-500 hover:text-slate-900 dark:hover:text-white border-transparent'
+                ? 'bg-zinc-200 dark:bg-[#232325] text-zinc-900 dark:text-zinc-100 border-zinc-300 dark:border-white/[0.14]'
+                : 'bg-transparent text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100 border-transparent'
             }`}
             title="Buka / Tutup Panel Preview Video"
           >
-            <Film className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+            <Film className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
             <span>Preview</span>
           </button>
 
@@ -1073,10 +1073,10 @@ export const LayarMotion: React.FC = () => {
                 });
                 setIsPostModalOpen(true);
               }}
-              className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-bold border border-slate-300 dark:border-slate-700 cursor-pointer shrink-0"
+              className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-[#19191b] dark:hover:bg-[#232325] text-zinc-800 dark:text-zinc-200 text-xs font-medium border border-zinc-300 dark:border-white/[0.1] cursor-pointer shrink-0 transition-colors"
               title="Siapkan Caption & Jadwalkan Jam Tayang (post.json)"
             >
-              <Share2 className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+              <Share2 className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
               <span>Post</span>
             </button>
           )}
@@ -1085,7 +1085,7 @@ export const LayarMotion: React.FC = () => {
             onClick={handleBuatVideo}
             disabled={isRendering || scenes.length === 0}
             title={isRendering ? renderProgressTeks || 'Sedang merender MP4 9:16...' : 'Render menjadi file MP4 1080×1920'}
-            className="px-3.5 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-slate-950 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 shrink-0 whitespace-nowrap"
+            className="px-3.5 py-1.5 rounded-lg bg-cyan-400 hover:bg-cyan-300 text-zinc-950 font-semibold text-xs flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-45 shrink-0 whitespace-nowrap"
           >
             {isRendering ? (
               <>
@@ -1102,25 +1102,25 @@ export const LayarMotion: React.FC = () => {
         </div>
       </header>
 
-      {/* ── TAB 1: 01 CHAT (CONVERSATIONAL CUI & REAL AI VIDEO WORKFLOW) ── */}
+      {/* ── TAB 1: CHAT (CONVERSATIONAL CUI & REAL AI VIDEO WORKFLOW) ── */}
       {activeTab === 'chat' && (
         <div className="flex-1 flex flex-col lg:flex-row overflow-hidden min-h-[calc(100vh-56px)]">
           
-          {/* ── SESSION HISTORY SIDEBAR (Gemini & Tayang Studio Style) ── */}
+          {/* ── SESSION HISTORY SIDEBAR ── */}
           {isHistoryOpen && (
-            <aside className="w-full md:w-60 lg:w-64 shrink-0 bg-white dark:bg-[#080c16] border-r border-slate-200 dark:border-[#1a2336] flex flex-col justify-between z-10 transition-all select-none">
+            <aside className="w-full md:w-60 lg:w-64 shrink-0 bg-white dark:bg-[#111113] border-r border-zinc-200 dark:border-white/[0.08] flex flex-col justify-between z-10 select-none">
               
               {/* Top: + Chat Baru Button & Filter Strip */}
-              <div className="p-3 space-y-2 border-b border-slate-200 dark:border-slate-800/80">
+              <div className="p-3 space-y-2 border-b border-zinc-200 dark:border-white/[0.06]">
                 
                 {/* + Chat Baru Button */}
                 <button
                   type="button"
                   onClick={handleNewChat}
-                  className="w-full py-2 px-3 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-950 text-xs font-bold flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+                  className="w-full py-2 px-3 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-[#19191b] dark:hover:bg-[#232325] text-white dark:text-zinc-100 border border-zinc-800 dark:border-white/[0.12] text-xs font-medium flex items-center justify-center gap-2 transition-colors cursor-pointer"
                   title="Mulai Sesi Chat Baru"
                 >
-                  <Plus className="w-4 h-4 stroke-[2.5]" />
+                  <Plus className="w-3.5 h-3.5" />
                   <span>Chat baru</span>
                 </button>
 
@@ -1293,16 +1293,16 @@ export const LayarMotion: React.FC = () => {
               {messages.length === 0 ? (
                 <div className="h-full flex flex-col items-center justify-center text-center my-auto py-8 px-4 max-w-2xl mx-auto space-y-6">
                   <div className="space-y-1.5">
-                    <h2 className="font-display text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
+                    <h2 className="font-display text-2xl font-semibold text-zinc-900 dark:text-zinc-100 tracking-tight">
                       Buat Video Motion
                     </h2>
-                    <p className="text-sm text-slate-500 dark:text-slate-400 max-w-lg mx-auto leading-relaxed">
+                    <p className="text-sm text-zinc-500 dark:text-zinc-400 max-w-lg mx-auto leading-relaxed">
                       Tuliskan topik atau naskah video. Agen menyusun adegan, grafis, dan narasi suara otomatis.
                     </p>
                   </div>
 
                   {/* 4 Flat Studio Starter Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 w-full pt-1">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full pt-1">
                     {[
                       {
                         title: 'Kenapa Indonesia 17.000 pulau?',
@@ -1339,7 +1339,7 @@ export const LayarMotion: React.FC = () => {
                         onClick={() => handleSendPrompt(card.prompt, card.styleId)}
                         className="studio-card text-left p-4 flex flex-col justify-between space-y-2 cursor-pointer"
                       >
-                        <span className="text-xs font-medium text-cyan-600 dark:text-cyan-400">
+                        <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400">
                           {card.styleBadge}
                         </span>
                         <div className="space-y-1">
@@ -1551,8 +1551,8 @@ export const LayarMotion: React.FC = () => {
                       handleSendPrompt();
                     }
                   }}
-                  placeholder="Say what to change. Bahasa Indonesia is fine (atau ketik topik video baru)..."
-                  className="w-full bg-transparent text-xs sm:text-sm text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 resize-none focus:outline-none leading-relaxed"
+                  placeholder="Tulis topik video baru atau instruksi revisi adegan..."
+                  className="w-full bg-transparent text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 resize-none focus:outline-none leading-relaxed"
                 />
 
                 {/* Bottom Tools Strip inside Prompt Box */}
@@ -1824,13 +1824,13 @@ export const LayarMotion: React.FC = () => {
                     type="button"
                     onClick={() => handleSendPrompt()}
                     disabled={!promptInput.trim() || isChatLoading}
-                    className="w-8 h-8 shrink-0 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-950 flex items-center justify-center transition-all disabled:opacity-30 cursor-pointer shadow-xs"
+                    className="w-8 h-8 shrink-0 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-[#232325] dark:hover:bg-[#2c2c30] text-white dark:text-zinc-100 border border-zinc-800 dark:border-white/[0.14] flex items-center justify-center transition-colors disabled:opacity-30 cursor-pointer"
                     title="Kirim Prompt (Enter)"
                   >
                     {isChatLoading ? (
                       <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
                     ) : (
-                      <ArrowUp className="w-4 h-4 stroke-[2.5]" />
+                      <ArrowUp className="w-4 h-4 stroke-[2.25]" />
                     )}
                   </button>
 
@@ -1843,13 +1843,13 @@ export const LayarMotion: React.FC = () => {
 
           {/* ── RIGHT PANE: PREVIEW PLAYER & FILMSTRIP ── */}
           {isPreviewOpen && (
-            <div className="w-full lg:w-[380px] xl:w-[420px] bg-slate-50 dark:bg-[#0b0e16] motion-right-pane border-l border-slate-200 dark:border-white/[0.08] p-4 flex flex-col justify-between shrink-0 space-y-3">
+            <div className="w-full lg:w-[380px] xl:w-[420px] bg-zinc-50 dark:bg-[#111113] motion-right-pane border-l border-zinc-200 dark:border-white/[0.08] p-4 flex flex-col justify-between shrink-0 space-y-3">
               
               {/* Preview Header — Single Crisp Non-Wrapping Row */}
-              <div className="flex items-center justify-between gap-2 text-xs pb-1.5 border-b border-slate-200 dark:border-slate-800 whitespace-nowrap">
+              <div className="flex items-center justify-between gap-2 text-xs pb-2 border-b border-zinc-200 dark:border-white/[0.08] whitespace-nowrap">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="flex items-center gap-1.5 font-bold text-slate-900 dark:text-white text-xs shrink-0">
-                    <Film className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
+                  <span className="flex items-center gap-1.5 font-medium text-zinc-900 dark:text-zinc-100 text-xs shrink-0">
+                    <Film className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
                     <span>Preview</span>
                   </span>
                   {renderedVideoUrl && (
@@ -1923,12 +1923,12 @@ export const LayarMotion: React.FC = () => {
                   />
                 ) : (
                   /* Idle Standby Screen before user prompts anything */
-                  <div className="w-full h-full relative overflow-hidden flex flex-col items-center justify-center p-6 text-center text-slate-400 bg-slate-900/50">
-                    <div className="w-12 h-12 rounded-2xl bg-slate-800/80 border border-slate-700/60 flex items-center justify-center mb-3 text-slate-400">
-                      <Film className="w-6 h-6 stroke-[1.5]" />
+                  <div className="w-full h-full relative overflow-hidden flex flex-col items-center justify-center p-6 text-center text-zinc-400 bg-[#141415]">
+                    <div className="w-12 h-12 rounded-xl bg-[#19191b] border border-white/[0.08] flex items-center justify-center mb-3 text-zinc-400">
+                      <Film className="w-5 h-5 stroke-[1.5]" />
                     </div>
-                    <h4 className="text-xs font-bold text-slate-300 mb-1">Pratinjau Video 9:16</h4>
-                    <p className="text-[11px] text-slate-500 leading-relaxed max-w-[180px]">
+                    <h4 className="text-xs font-medium text-zinc-200 mb-1">Pratinjau Video 9:16</h4>
+                    <p className="text-[11px] text-zinc-500 leading-relaxed max-w-[180px]">
                       Ketik ide video di kolom chat. Agen AI akan langsung menyusun naskah, audio, dan adegan di sini.
                     </p>
                   </div>
@@ -1958,14 +1958,14 @@ export const LayarMotion: React.FC = () => {
 
               {/* ── PLAYER CONTROLS STRIP ── */}
               <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between bg-slate-100 dark:bg-[#0c1220] border border-slate-200 dark:border-slate-800 rounded-xl px-2.5 py-1.5">
+                <div className="flex items-center justify-between bg-zinc-100 dark:bg-[#141415] border border-zinc-200 dark:border-white/[0.08] rounded-lg px-2.5 py-1.5">
                   <div className="flex items-center gap-1.5">
                     {/* Play / Pause Toggle */}
                     <button
                       type="button"
                       onClick={handlePlayToggle}
                       disabled={scenes.length === 0}
-                      className="w-7 h-7 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-white dark:hover:bg-slate-200 text-white dark:text-slate-950 flex items-center justify-center transition-colors cursor-pointer shadow-xs disabled:opacity-30"
+                      className="w-7 h-7 rounded-md bg-zinc-900 hover:bg-zinc-800 dark:bg-[#232325] dark:hover:bg-[#2c2c30] text-white dark:text-zinc-100 border border-transparent dark:border-white/[0.12] flex items-center justify-center transition-colors cursor-pointer disabled:opacity-30"
                       title={isPlaying ? 'Pause' : 'Play'}
                     >
                       {isPlaying ? (

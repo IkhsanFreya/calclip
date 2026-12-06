@@ -1,26 +1,30 @@
-# Design System — Obsidian Precision Studio (`CalClip.IN / Clip.in`)
+# Design System — Neutral Graphite Editing Suite (`CalClip.IN / Clip.in`)
 
-## Aesthetic Direction
-- **Theme Mode:** Obsidian Dark default with calibrated Daylight Light mode (`html.light` + `color-scheme: light dark`).
-- **Visual Language:** Precision non-linear editor (NLE) & creative workstation inspired by machined dark hardware (inspired by Linear, Raycast, and DaVinci clarity without visual cloning).
+## 5-Line Direction (`unslop` by Damir Sokolovsky `@heydamir`, CC BY 4.0)
+- **Product:** Aplikasi desktop editor klip vertikal 9:16 dan motion video berbasis lokal (*offline-first*) untuk kreator podcast, gaming, dan edukasi.
+- **Character:** Tenang, presisi, teknis, hemat suara, fokus pada bingkai video.
+- **World:** Ruang *color grading* dan monitor referensi gelap — bingkai alat netral agar gambar video, gelombang audio, dan teks subtitle jadi satu-satunya hal yang mencolok.
+- **Moments:** (1) Pratinjau bingkai 9:16 hidup dengan *safe-zone guide* & *subtitle preview* di Editor/Motion; (2) Kartu proyek terbaru di Beranda yang menampilkan thumbnail nyata + durasi/jumlah klip & aksi cepat *Lanjut edit*.
+- **Signature:** *Timecode* monospace `tabular-nums` (`00:00:00`) dan *keycap* pintasan editor (`Space`, `←`, `→`) yang rapi di area pemutar serta penanda klip.
 
 ## Color Tokens
-- **Canvas (`--bg-canvas`):** Dark `#080a0f` | Light `#eef2f6`
-- **Primary Surface (`--bg-surface`):** Dark `#0e121b` | Light `#ffffff`
-- **Elevated Core (`--bg-elevated`):** Dark `#141926` | Light `#f8fafc`
-- **Hairline Border (`--border-hairline`):** Dark `rgba(255, 255, 255, 0.08)` / `slate-800` | Light `#cbd5e1`
-- **Text Primary (`--text-primary`):** Dark `#f1f5f9` | Light `#0f172a`
-- **Text Secondary (`--text-secondary`):** Dark `#94a3b8` | Light `#334155`
-- **Primary Accent (`--accent`):** Dark `#22d3ee` (hover `#67e8f9`, ink `#041318`) | Light `#0284c7` (selected pills retain `#22d3ee` with `#020617` ink for >= 7:1 contrast)
+- **Canvas (`--studio-canvas`):** Dark `#0f0f10` | Light `#f4f4f5`
+- **Primary Surface (`--studio-surface`):** Dark `#141415` | Light `#ffffff`
+- **Elevated Core (`--studio-elevated`):** Dark `#19191b` | Light `#f4f4f5`
+- **Raised Control (`--studio-raised`):** Dark `#232325` | Light `#ffffff` (selected segmented options)
+- **Hairline Border (`--studio-border`):** Dark `rgba(255, 255, 255, 0.08)` | Light `#d4d4d8`
+- **Text Primary:** Dark `#f5f5f5` | Light `#18181b`
+- **Text Secondary:** Dark `#a1a1aa` | Light `#52525b`
+- **Primary Accent (`--studio-accent`):** Dark `#22d3ee` (hover `#67e8f9`, ink `#09090b`) | Light `#0284c7` — reserved strictly for the primary CTA (`Cari momen`, `Render video`, `Buka Auto-Clipper`) and active progress/slider indicators.
 - **Semantic Status:** Ready `#10b981` (Light `#047857`), Warning `#f59e0b`, Error `#f43f5e`
 
 ## Typography
-- **Display / Section Headings (`font-display`):** `Space Grotesk` (bundled offline via `/font/SpaceGrotesk-Bold.ttf`), weight `700`, `letter-spacing: -0.025em`, `text-wrap: balance`.
-- **UI & Body (`font-sans`):** `'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif` (clean humanist-geometric clarity, fixed `rem` scale with `1.125–1.2` step ratios).
-- **Telemetry & Timecodes (`font-mono`):** `'JetBrains Mono', ui-monospace, monospace` paired with `font-variant-numeric: tabular-nums` exclusively for timecodes, percentages, file metrics, and code commands.
+- **Display / Section Headings (`font-display`):** `Space Grotesk`, weight `600` (not heavy `700`/`800`), `-0.025em` tracking on `h1` (`>= 24px`) only, `-0.01em` on `h2`/`h3`.
+- **UI & Body (`font-sans`):** `'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif`, weights `400` and `500` (`600` for primary labels/buttons).
+- **Telemetry & Timecodes (`font-mono`):** `'JetBrains Mono', ui-monospace, monospace` with `tabular-nums` exclusively for timecodes, percentages, and keycaps.
 
 ## Layout & Component Grammar
-- **Bezel Surfaces (`.studio-bezel`, `.studio-panel`):** Outer machined container (`rounded-2xl` / `rounded-xl`, 1px hairline border + subtle top inner edge highlight `inset 0 1px 0 rgba(255, 255, 255, 0.05)`) without blurry outer ghost shadows.
-- **Interactive Controls:** Unified `rounded-lg` buttons, tabs, and inputs with `150ms–200ms cubic-bezier(0.22, 1, 0.36, 1)` transitions, explicit `:hover`, `:active`, `:disabled`, and `:focus-visible` states.
-- **Range Sliders:** Native `<input type="range">` styled via WebKit & Mozilla track/thumb pseudo-elements with `>= 3:1` focus indicator.
-- **Responsive Shell:** Fixed `236px` desktop sidebar (`>= 768px`) collapsing cleanly into a compact top navigation bar (`md:hidden order-first`) below `768px` with zero horizontal overflow.
+- **4px Spacing Grid & Concentric Radii:** Outer `.studio-bezel` (`16px` radius, `4px` padding) wraps `.studio-core` (`12px` radius). Desktop sidebar is `240px`.
+- **Quiet Segmented Controls (`.studio-seg-active`):** Selected configuration options use raised graphite surface + top hairline highlight so they never compete with the primary CTA.
+- **Icons:** Always inherit secondary/muted text color (`text-zinc-400`), never carrying arbitrary accent colors.
+- **Motion:** Specific property transitions (`transition-colors`), `150ms–200ms`, zero `transition-all`, zero ambient pulses.

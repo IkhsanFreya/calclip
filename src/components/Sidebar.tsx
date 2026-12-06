@@ -92,13 +92,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <>
-      <aside className="hidden md:flex w-[236px] bg-[#0b0e16] border-r border-white/[0.08] flex-col justify-between shrink-0 select-none min-h-screen">
+      <aside className="hidden md:flex w-[240px] bg-[#111113] border-r border-white/[0.08] flex-col justify-between shrink-0 select-none min-h-screen">
       {/* Brand & Navigation */}
-      <div className="p-3.5 space-y-5">
+      <div className="p-4 space-y-5">
         {/* App Brand Header */}
         <button
           type="button"
-          className="w-full flex items-center gap-3 px-2.5 py-2 cursor-pointer rounded-lg hover:bg-white/[0.04] transition-colors text-left"
+          className="w-full flex items-center gap-3 px-2 py-2 cursor-pointer rounded-lg hover:bg-white/[0.04] transition-colors text-left"
           onClick={() => onSelectView('beranda')}
         >
           <img
@@ -112,10 +112,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
             className="light-logo h-9 w-9 object-contain shrink-0"
           />
           <div className="min-w-0">
-            <div className="font-display font-bold text-base text-white tracking-tight brand-text leading-none">
+            <div className="font-display font-semibold text-base text-zinc-100 tracking-tight brand-text leading-none">
               Clip<span className="text-cyan-400">.in</span>
             </div>
-            <div className="text-[11px] text-slate-400 mt-1 leading-none">
+            <div className="text-[11px] font-mono tabular-nums text-zinc-400 mt-1 leading-none">
               Studio v2.1
             </div>
           </div>
@@ -137,11 +137,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => onSelectView(nav.id)}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] transition-colors duration-150 ${
                   active
-                    ? 'bg-[#141926] border border-cyan-400/40 text-cyan-300 font-semibold'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] border border-transparent font-medium'
+                    ? 'studio-seg-active font-medium'
+                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] border border-transparent font-normal'
                 }`}
               >
-                <NavIcon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-400' : ''}`} />
+                <NavIcon className={`w-4 h-4 shrink-0 ${active ? 'text-zinc-100' : 'text-zinc-400'}`} />
                 <span>{nav.label}</span>
               </button>
             );
@@ -149,8 +149,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
 
         {/* Pustaka Section */}
-        <div className="space-y-1 pt-2 border-t border-white/[0.06]">
-          <div className="px-3 py-1 text-[11px] font-medium text-slate-400">
+        <div className="space-y-1 pt-3 border-t border-white/[0.06]">
+          <div className="px-3 py-1 text-[11px] font-medium text-zinc-500">
             Pustaka &amp; Sistem
           </div>
 
@@ -167,11 +167,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => onSelectView(nav.id)}
                 className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-[13px] transition-colors duration-150 ${
                   active
-                    ? 'bg-[#141926] border border-cyan-400/40 text-cyan-300 font-semibold'
-                    : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04] border border-transparent font-medium'
+                    ? 'studio-seg-active font-medium'
+                    : 'text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] border border-transparent font-normal'
                 }`}
               >
-                <NavIcon className={`w-4 h-4 shrink-0 ${active ? 'text-cyan-400' : ''}`} />
+                <NavIcon className={`w-4 h-4 shrink-0 ${active ? 'text-zinc-100' : 'text-zinc-400'}`} />
                 <span>{nav.label}</span>
               </button>
             );
@@ -225,19 +225,19 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </div>
 
       {/* Footer Info */}
-      <div className="p-3.5 space-y-3 border-t border-white/[0.06]">
+      <div className="p-4 space-y-3 border-t border-white/[0.06]">
         {/* AI Mode Info */}
         <button
           type="button"
           onClick={onOpenSettings}
-          className="w-full text-left p-2 rounded-lg bg-[#0e121b] border border-white/[0.06] hover:border-cyan-400/30 transition-colors space-y-1 cursor-pointer"
+          className="w-full text-left p-3 rounded-lg bg-[#141415] border border-white/[0.08] hover:border-white/[0.16] transition-colors space-y-1 cursor-pointer"
           title="Buka Wizard Pemasangan AI"
         >
           <div className="flex items-center gap-2">
             <span className="inline-block h-2 w-2 rounded-full bg-emerald-400 shrink-0" aria-hidden="true" />
-            <span className="text-xs font-semibold text-slate-100 truncate">{activeAi.label}</span>
+            <span className="text-xs font-medium text-zinc-100 truncate">{activeAi.label}</span>
           </div>
-          <div className="text-[11px] text-slate-400 leading-snug line-clamp-2">
+          <div className="text-[11px] text-zinc-400 leading-snug line-clamp-2">
             {activeAi.desc}
           </div>
         </button>
@@ -250,33 +250,33 @@ export const Sidebar: React.FC<SidebarProps> = ({
               const next = tema === 'otomatis' ? 'gelap' : tema === 'gelap' ? 'terang' : 'otomatis';
               onGantiTema?.(next);
             }}
-            className="w-full flex items-center justify-between text-xs text-slate-300 hover:text-white transition-colors py-1.5 px-2 rounded-lg hover:bg-white/[0.04]"
+            className="w-full flex items-center justify-between text-xs text-zinc-300 hover:text-zinc-100 transition-colors py-1.5 px-2 rounded-lg hover:bg-white/[0.04]"
           >
             <div className="flex items-center gap-2">
-              {tema === 'terang' ? <Sun className="w-3.5 h-3.5 text-amber-400" /> : <Moon className="w-3.5 h-3.5 text-cyan-400" />}
+              {tema === 'terang' ? <Sun className="w-3.5 h-3.5 text-zinc-400" /> : <Moon className="w-3.5 h-3.5 text-zinc-400" />}
               <span className="capitalize">Tampilan: {tema || 'otomatis'}</span>
             </div>
-            <span className="text-[11px] text-cyan-400 font-medium px-1.5 py-0.5 rounded bg-cyan-500/10 border border-cyan-500/25">Ganti</span>
+            <span className="text-[11px] text-zinc-400 font-medium px-1.5 py-0.5 rounded bg-[#19191b] border border-white/[0.08]">Ganti</span>
           </button>
 
           <button
             type="button"
             onClick={() => alert('Clip.in berjalan dalam mode lokal.')}
-            className="w-full flex items-center gap-2 text-xs text-slate-400 hover:text-rose-400 transition-colors py-1.5 px-2 rounded-lg hover:bg-white/[0.04]"
+            className="w-full flex items-center gap-2 text-xs text-zinc-400 hover:text-rose-400 transition-colors py-1.5 px-2 rounded-lg hover:bg-white/[0.04]"
           >
             <Power className="w-3.5 h-3.5" />
             <span>Matikan Clip.in</span>
           </button>
         </div>
 
-        <div className="px-2 text-[11px] text-slate-400">
+        <div className="px-2 text-[11px] text-zinc-500">
           Clip.in Studio Lokal
         </div>
       </div>
     </aside>
 
       {/* Mobile Compact Header (<768px, placed after aside so desktop selectors stay primary) */}
-      <header className="md:hidden order-first w-full bg-[#0b0e16] border-b border-white/[0.08] px-3 py-2 flex items-center justify-between gap-2 shrink-0 select-none">
+      <header className="md:hidden order-first w-full bg-[#111113] border-b border-white/[0.08] px-3 py-2 flex items-center justify-between gap-2 shrink-0 select-none">
         <button
           type="button"
           onClick={() => onSelectView('beranda')}
@@ -284,7 +284,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         >
           <img src="/logo.png" alt="Clip.in" className="dark-logo h-6 w-6 object-contain" />
           <img src="/logo-light.png" alt="Clip.in" className="light-logo h-6 w-6 object-contain" />
-          <span className="font-bold text-sm text-white brand-text">
+          <span className="font-semibold text-sm text-zinc-100 brand-text">
             Clip<span className="text-cyan-400">.in</span>
           </span>
         </button>
@@ -300,8 +300,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => onSelectView(item.id)}
                 className={`px-2.5 py-1.5 rounded-lg text-xs flex items-center gap-1.5 shrink-0 transition-colors cursor-pointer ${
                   active
-                    ? 'bg-[#0d1f33] border border-cyan-500/40 text-cyan-300 font-semibold'
-                    : 'text-slate-400 hover:text-white'
+                    ? 'studio-seg-active font-medium'
+                    : 'text-zinc-400 hover:text-zinc-100 border border-transparent'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5" />

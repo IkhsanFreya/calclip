@@ -723,7 +723,7 @@ export function App() {
   }, [isExporting]);
 
   return (
-    <div className="h-screen max-h-screen overflow-hidden bg-[#080a0f] text-slate-100 flex flex-col font-sans select-none antialiased">
+    <div className="h-screen max-h-screen overflow-hidden bg-[#0f0f10] text-zinc-100 flex flex-col font-sans select-none antialiased">
       {/* Main App Layout: Left Sidebar + Right Content */}
       <div className="flex-1 min-h-0 flex flex-col md:flex-row overflow-hidden">
         {/* Left Sidebar */}

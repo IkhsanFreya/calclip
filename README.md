@@ -26,10 +26,10 @@ Seluruh proses transkripsi, deteksi wajah, dan rendering video berjalan secara l
 
 ---
 
-## Pratinjau Antarmuka (Obsidian Precision Studio — Dark & Light Mode)
+## Pratinjau Antarmuka (Neutral Graphite Studio — Dark & Light Mode)
 
 <p align="center">
-  <img src="docs/tangkapan-layar/v21-pratinjau-kolase.png" alt="Pratinjau Antarmuka CalClip.IN v2.1.0 Obsidian Precision Studio" width="920">
+  <img src="docs/tangkapan-layar/v21-pratinjau-kolase.png" alt="Pratinjau Antarmuka CalClip.IN v2.1.0 Neutral Graphite Studio" width="920">
 </p>
 
 <details>
