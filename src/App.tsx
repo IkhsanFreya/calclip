@@ -1,11 +1,22 @@
-import { useState, useRef, useEffect, useCallback } from 'react';
+import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react';
 import { Sidebar, MainView } from './components/Sidebar';
 import { LayarBeranda } from './components/LayarBeranda';
-import { LayarKlip } from './components/LayarKlip';
-import { LayarMotion } from './components/LayarMotion';
-import { LayarRiwayat } from './components/LayarRiwayat';
-import { LayarPengaturan } from './components/LayarPengaturan';
-import { ModalPengaturan } from './components/ModalPengaturan';
+
+const LayarKlip = lazy(() =>
+  import('./components/LayarKlip').then((m) => ({ default: m.LayarKlip }))
+);
+const LayarMotion = lazy(() =>
+  import('./components/LayarMotion').then((m) => ({ default: m.LayarMotion }))
+);
+const LayarRiwayat = lazy(() =>
+  import('./components/LayarRiwayat').then((m) => ({ default: m.LayarRiwayat }))
+);
+const LayarPengaturan = lazy(() =>
+  import('./components/LayarPengaturan').then((m) => ({ default: m.LayarPengaturan }))
+);
+const ModalPengaturan = lazy(() =>
+  import('./components/ModalPengaturan').then((m) => ({ default: m.ModalPengaturan }))
+);
 
 import {
   DetectedTarget,
@@ -18,13 +29,9 @@ import {
   ViralMoment,
 } from './types/klipflow';
 
-import { activeSpeakerDetector } from './engine/activeSpeakerDetector';
-import { multiTargetTracker, RawDetection } from './engine/multiTargetTracker';
-import { cameraReframer } from './engine/cameraReframer';
 import { subtitleEngine } from './engine/subtitleEngine';
 import { hookScorer } from './engine/hookScorer';
 import { telemetryAudit } from './engine/telemetryAudit';
-import { demoSceneSimulator } from './engine/demoSceneSimulator';
 
 export function App() {
   const [currentView, setCurrentView] = useState<MainView>('beranda');
@@ -83,53 +90,81 @@ export function App() {
     []
   );
 
-  // Real-time Studio Maliki global task monitor (matching official index.html cekKerja)
+  // Adaptive job monitor: 1s while active, 5s while idle, paused when tab/window is hidden
   useEffect(() => {
     let mulai = 0;
     let idLalu: number | null = null;
+    let timerId: number | null = null;
+    let cancelled = false;
     const formatMmss = (d: number) =>
       `${String(Math.floor(d / 60)).padStart(2, '0')}:${String(Math.floor(d % 60)).padStart(2, '0')}`;
 
-    const checkJob = async () => {
-      try {
-        const res = await fetch('/api/status');
-        if (!res.ok) return;
-        const s = await res.json();
-        const jalan = s.status === 'jalan';
-        if (!jalan) {
-          idLalu = null;
-          return;
-        }
-
-        if (s.id !== idLalu) {
-          idLalu = s.id;
-          mulai = Date.now();
-        }
-
-        const JENIS: Record<string, string> = {
-          klip: 'Menganalisis video',
-          render: 'Merender klip',
-          motion: 'Membuat video motion',
-          pasang: 'Memasang komponen',
-          suara: 'Menyiapkan suara',
-        };
-        const statusTitle = JENIS[s.jenis] || 'Bekerja';
-        const akhir = (s.log || []).filter((l: string) => l.startsWith('•')).pop() || '';
-        const stepLabel = akhir.replace(/^•\s*/, '').slice(0, 45) || 'Memproses...';
-        const timeStr = formatMmss((Date.now() - mulai) / 1000);
-
-        setAnalysisInfo({
-          isAnalyzing: true,
-          timeStr,
-          stepLabel,
-          statusTitle,
-        });
-      } catch {}
+    const scheduleNext = (ms: number) => {
+      if (cancelled) return;
+      if (timerId !== null) window.clearTimeout(timerId);
+      timerId = window.setTimeout(checkJob, ms);
     };
 
-    const interval = setInterval(checkJob, 1000);
+    const checkJob = async () => {
+      if (cancelled) return;
+      if (document.hidden) {
+        return;
+      }
+      let nextMs = 5000;
+      try {
+        const res = await fetch('/api/status');
+        if (res.ok) {
+          const s = await res.json();
+          const jalan = s.status === 'jalan';
+          if (!jalan) {
+            idLalu = null;
+          } else {
+            nextMs = 1000;
+            if (s.id !== idLalu) {
+              idLalu = s.id;
+              mulai = Date.now();
+            }
+
+            const JENIS: Record<string, string> = {
+              klip: 'Menganalisis video',
+              render: 'Merender klip',
+              motion: 'Membuat video motion',
+              pasang: 'Memasang komponen',
+              suara: 'Menyiapkan suara',
+            };
+            const statusTitle = JENIS[s.jenis] || 'Bekerja';
+            const akhir = (s.log || []).filter((l: string) => l.startsWith('•')).pop() || '';
+            const stepLabel = akhir.replace(/^•\s*/, '').slice(0, 45) || 'Memproses...';
+            const timeStr = formatMmss((Date.now() - mulai) / 1000);
+
+            setAnalysisInfo({
+              isAnalyzing: true,
+              timeStr,
+              stepLabel,
+              statusTitle,
+            });
+          }
+        }
+      } catch {}
+      scheduleNext(nextMs);
+    };
+
+    const onVisibility = () => {
+      if (!document.hidden) {
+        checkJob();
+      } else if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
     checkJob();
-    return () => clearInterval(interval);
+    return () => {
+      cancelled = true;
+      if (timerId !== null) window.clearTimeout(timerId);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
   }, []);
 
   const [isPlaying, setIsPlaying] = useState<boolean>(true);
@@ -188,15 +223,19 @@ export function App() {
   const [fontSize, setFontSize] = useState<number>(32);
   const [segments, setSegments] = useState<SubtitleSegment[]>(subtitleEngine.getSegments());
 
-  // Moments & Telemetry
-  const [viralMoments, setViralMoments] = useState<ViralMoment[]>([]);
-  const [selectedMoment, setSelectedMoment] = useState<ViralMoment | null>(null);
-  const [fps, setFps] = useState<number>(60);
-  const [telemetry, setTelemetry] = useState<TelemetryMetrics>(
+  // Moments & Telemetry (static defaults; LayarKlip drives its own live video/canvas loop)
+  const [viralMoments, setViralMoments] = useState<ViralMoment[]>(() =>
+    hookScorer.detectViralMoments(subtitleEngine.getSegments(), 16.0)
+  );
+  const [selectedMoment, setSelectedMoment] = useState<ViralMoment | null>(() => {
+    const initial = hookScorer.detectViralMoments(subtitleEngine.getSegments(), 16.0);
+    return initial[0] || null;
+  });
+  const [telemetry] = useState<TelemetryMetrics>(
     telemetryAudit.getLiveTelemetry(60, 2.8, 0.42, true)
   );
 
-  const [reframingState, setReframingState] = useState<ReframingState>({
+  const [reframingState] = useState<ReframingState>({
     mode: 'SPEAKER_FOLLOW',
     targetMode: 'SPEAKER_FOLLOW',
     cropBox: { x: 0.34, y: 0, width: 0.3164, height: 1.0 },
@@ -213,30 +252,17 @@ export function App() {
     safeZoneOffset: 1,
   });
 
-  const [activeTargets, setActiveTargets] = useState<DetectedTarget[]>([]);
+  const [activeTargets] = useState<DetectedTarget[]>([]);
 
-  // Canvas Refs
+  // Legacy canvas refs kept for LayarKlip prop compatibility
   const canvas9x16Ref = useRef<HTMLCanvasElement | null>(null);
   const source16x9Ref = useRef<HTMLCanvasElement | null>(null);
-
-  // Hidden offscreen canvas for source rendering
-  const offscreenSourceCanvasRef = useRef<HTMLCanvasElement | null>(null);
 
   // Export State
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportProgress, setExportProgress] = useState<number>(0);
 
-  // Audio Context for Web Audio API
-  const audioContextRef = useRef<AudioContext | null>(null);
-  const analyserRef = useRef<AnalyserNode | null>(null);
-  const audioDataArrayRef = useRef<Uint8Array<ArrayBuffer> | null>(null);
-
-  // FPS calculation references
-  const lastFrameTimeRef = useRef<number>(performance.now());
-  const frameCountRef = useRef<number>(0);
-  const fpsTimerRef = useRef<number>(performance.now());
   const currentTimeRef = useRef<number>(0);
-  const lastUiUpdateRef = useRef<number>(0);
 
   // Theme Management (Otomatis / Gelap / Terang)
   const [tema, setTema] = useState<'otomatis' | 'gelap' | 'terang'>(() => {
@@ -288,21 +314,6 @@ export function App() {
     return () => window.removeEventListener('ganti-tema', handler);
   }, []);
 
-  // Initialize Offscreen Canvas & Viral Moments
-  useEffect(() => {
-    const offscreen = document.createElement('canvas');
-    offscreen.width = 1280;
-    offscreen.height = 720;
-    offscreenSourceCanvasRef.current = offscreen;
-
-    // Detect initial viral moments
-    const initialMoments = hookScorer.detectViralMoments(segments, duration);
-    setViralMoments(initialMoments);
-    if (initialMoments.length > 0) {
-      setSelectedMoment(initialMoments[0]);
-    }
-  }, []);
-
   // Handle uploaded video file
   const handleUploadFile = (file: File) => {
     const url = URL.createObjectURL(file);
@@ -329,7 +340,6 @@ export function App() {
       currentTimeRef.current = 0;
       setCurrentTime(0);
 
-      // Generate viral moments for uploaded video
       const newMoments = hookScorer.detectViralMoments(segments, video.duration);
       setViralMoments(newMoments);
       if (newMoments.length > 0) {
@@ -341,23 +351,6 @@ export function App() {
     };
 
     videoElemRef.current = video;
-
-    // Setup Web Audio Analyser
-    try {
-      const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-      const audioCtx = new AudioCtx();
-      const source = audioCtx.createMediaElementSource(video);
-      const analyser = audioCtx.createAnalyser();
-      analyser.fftSize = 256;
-      source.connect(analyser);
-      analyser.connect(audioCtx.destination);
-
-      audioContextRef.current = audioCtx;
-      analyserRef.current = analyser;
-      audioDataArrayRef.current = new Uint8Array(new ArrayBuffer(analyser.frequencyBinCount));
-    } catch {
-      // Audio graph setup fallback
-    }
   };
 
   const handleLoadYouTubeUrl = (url: string, title?: string, clipCount: number = 5) => {
@@ -428,248 +421,8 @@ export function App() {
     URL.revokeObjectURL(url);
   };
 
-  // Main 60 FPS Procedural Render Loop
-  const currentViewRef = useRef(currentView);
-  currentViewRef.current = currentView;
-
-  useEffect(() => {
-    let animId: number;
-
-    const renderLoop = () => {
-      if (currentViewRef.current === 'klip') {
-        // LayarKlip controls its own video stream and canvas loop; bypass synthetic timer in App.tsx
-        animId = requestAnimationFrame(renderLoop);
-        return;
-      }
-
-      const now = performance.now();
-      const dt = Math.min(0.1, (now - lastFrameTimeRef.current) / 1000);
-      lastFrameTimeRef.current = now;
-
-      // FPS counter every 500ms
-      frameCountRef.current++;
-      if (now - fpsTimerRef.current >= 500) {
-        const computedFps = Math.round((frameCountRef.current * 1000) / (now - fpsTimerRef.current));
-        setFps(computedFps);
-        frameCountRef.current = 0;
-        fpsTimerRef.current = now;
-      }
-
-      if (isPlaying) {
-        currentTimeRef.current += dt;
-        if (currentTimeRef.current >= duration) {
-          currentTimeRef.current = 0;
-        }
-        if (videoElemRef.current && Math.abs(videoElemRef.current.currentTime - currentTimeRef.current) > 0.3) {
-          videoElemRef.current.currentTime = currentTimeRef.current;
-          if (videoElemRef.current.paused) videoElemRef.current.play().catch(() => {});
-        }
-      }
-      const curTime = currentTimeRef.current;
-
-      // 1. Render Source 16:9 Frame
-      const offscreen = offscreenSourceCanvasRef.current;
-      if (offscreen) {
-        const offCtx = offscreen.getContext('2d');
-        if (offCtx) {
-          let rawDetections: RawDetection[] = [];
-
-          if (currentSource.isDemo) {
-            const frameData = demoSceneSimulator.renderSourceFrame(
-              offCtx,
-              offscreen.width,
-              offscreen.height,
-              curTime
-            );
-            rawDetections = frameData.detections;
-          } else if (videoElemRef.current && videoElemRef.current.readyState >= 2) {
-            offCtx.drawImage(videoElemRef.current, 0, 0, offscreen.width, offscreen.height);
-            rawDetections = [
-              {
-                box: { x: 0.32, y: 0.20, width: 0.18, height: 0.32 },
-                category: 'speaker_face',
-                confidence: 0.95,
-                label: 'Speaker (Face)',
-                saliencyScore: 0.91,
-              },
-            ];
-          }
-
-          // 2. Audio band analysis
-          let audioFeatures = {
-            voiceBandEnergy: 0.35 + Math.sin(curTime * 12) * 0.25,
-            subBassEnergy: 0.08,
-            highFreqEnergy: 0.12,
-            spectralCentroid: 1250,
-            snrEstimate: 0.22,
-            isVoiceActive: true,
-          };
-
-          if (analyserRef.current && audioDataArrayRef.current) {
-            analyserRef.current.getByteFrequencyData(audioDataArrayRef.current);
-            audioFeatures = activeSpeakerDetector.extractAudioFeatures(audioDataArrayRef.current);
-          }
-
-          // 3. Multi-Target ByteTrack update
-          const tracked = multiTargetTracker.update(rawDetections, curTime);
-
-          for (const target of tracked) {
-            if (target.category === 'speaker_face') {
-              const asdRes = activeSpeakerDetector.evaluateSpeaker(target, audioFeatures, curTime);
-              target.asdScore = asdRes.asdScore;
-              target.isSpeaking = asdRes.isSpeaking;
-              target.lipMotionVariance = asdRes.lipVariance;
-            }
-          }
-
-          // 4. Kalman Reframing
-          const computedReframing = cameraReframer.computeReframing(
-            tracked,
-            curTime,
-            activeMode,
-            isKalmanEnabled
-          );
-
-          const liveTel = telemetryAudit.getLiveTelemetry(
-            fps,
-            computedReframing.cameraJitterRaw,
-            computedReframing.cameraJitterKalman,
-            isKalmanEnabled
-          );
-
-          // Throttled UI state updates (10Hz) to keep React thread smooth
-          if (now - lastUiUpdateRef.current >= 100) {
-            setCurrentTime(curTime);
-            setActiveTargets(tracked);
-            setReframingState(computedReframing);
-            setTelemetry(liveTel);
-            lastUiUpdateRef.current = now;
-          }
-
-          // 5. Draw 9:16 Vertical Preview Canvas (540x960)
-          const c9x16 = canvas9x16Ref.current;
-          if (c9x16) {
-            const ctx9 = c9x16.getContext('2d');
-            if (ctx9) {
-              const W = c9x16.width;
-              const H = c9x16.height;
-              ctx9.clearRect(0, 0, W, H);
-
-              if (computedReframing.isSplitScreenActive && computedReframing.splitTopCrop && computedReframing.splitBottomCrop) {
-                // Auto Split-Screen Render:
-                const topCrop = computedReframing.splitTopCrop;
-                const topH = H * computedReframing.splitRatio;
-
-                ctx9.drawImage(
-                  offscreen,
-                  topCrop.x * offscreen.width,
-                  topCrop.y * offscreen.height,
-                  topCrop.width * offscreen.width,
-                  topCrop.height * offscreen.height,
-                  0,
-                  0,
-                  W,
-                  topH
-                );
-
-                ctx9.fillStyle = 'rgba(6, 182, 212, 0.85)';
-                ctx9.fillRect(16, 16, 170, 24);
-                ctx9.fillStyle = '#ffffff';
-                ctx9.font = 'bold 11px Inter, sans-serif';
-                ctx9.fillText('TOP: EXPLAINED OBJECT', 24, 32);
-
-                ctx9.fillStyle = '#06b6d4';
-                ctx9.shadowColor = '#06b6d4';
-                ctx9.shadowBlur = 12;
-                ctx9.fillRect(0, topH - 3, W, 6);
-                ctx9.shadowBlur = 0;
-
-                const btmCrop = computedReframing.splitBottomCrop;
-                const btmH = H - topH;
-
-                ctx9.drawImage(
-                  offscreen,
-                  btmCrop.x * offscreen.width,
-                  btmCrop.y * offscreen.height,
-                  btmCrop.width * offscreen.width,
-                  btmCrop.height * offscreen.height,
-                  0,
-                  topH,
-                  W,
-                  btmH
-                );
-
-                ctx9.fillStyle = 'rgba(16, 185, 129, 0.85)';
-                ctx9.fillRect(16, topH + 16, 175, 24);
-                ctx9.fillStyle = '#090d16';
-                ctx9.font = 'bold 11px Inter, sans-serif';
-                ctx9.fillText('BOTTOM: ACTIVE SPEAKER', 24, topH + 32);
-              } else {
-                const crop = computedReframing.cropBox;
-                ctx9.drawImage(
-                  offscreen,
-                  crop.x * offscreen.width,
-                  crop.y * offscreen.height,
-                  crop.width * offscreen.width,
-                  crop.height * offscreen.height,
-                  0,
-                  0,
-                  W,
-                  H
-                );
-              }
-
-              // Render Procedural Kinetic Subtitles (Module D)
-              const safeOffset = isSafeZoneEnabled ? computedReframing.safeZoneOffset : 1;
-              subtitleEngine.renderToCanvas(ctx9, W, H, curTime, safeOffset);
-            }
-          }
-
-          // 6. Draw Source 16:9 Vision Monitor if available
-          const c16x9 = source16x9Ref.current;
-          if (c16x9) {
-            const ctx16 = c16x9.getContext('2d');
-            if (ctx16) {
-              const sw = c16x9.width;
-              const sh = c16x9.height;
-              ctx16.clearRect(0, 0, sw, sh);
-              ctx16.drawImage(offscreen, 0, 0, sw, sh);
-
-              if (showOverlays) {
-                const cb = computedReframing.cropBox;
-                ctx16.strokeStyle = '#06b6d4';
-                ctx16.lineWidth = 3;
-                ctx16.shadowColor = 'rgba(6, 182, 212, 0.5)';
-                ctx16.shadowBlur = 8;
-                ctx16.strokeRect(cb.x * sw, cb.y * sh, cb.width * sw, cb.height * sh);
-                ctx16.shadowBlur = 0;
-
-                const cx = computedReframing.smoothedCenter[0] * sw;
-                const cy = computedReframing.smoothedCenter[1] * sh;
-                ctx16.fillStyle = '#06b6d4';
-                ctx16.beginPath();
-                ctx16.arc(cx, cy, 6, 0, Math.PI * 2);
-                ctx16.fill();
-              }
-            }
-          }
-        }
-      }
-
-      animId = requestAnimationFrame(renderLoop);
-    };
-
-    animId = requestAnimationFrame(renderLoop);
-    return () => cancelAnimationFrame(animId);
-  }, [
-    isPlaying,
-    duration,
-    currentSource,
-    activeMode,
-    isKalmanEnabled,
-    showOverlays,
-    isSafeZoneEnabled,
-  ]);
+  // Note: Unused 60 FPS background procedural canvas loop removed;
+  // LayarKlip and LayarMotion manage their own active playback render loops only while mounted.
 
   // Video Exporter
   const handleExportVideo = useCallback(() => {
@@ -769,88 +522,100 @@ export function App() {
             />
           )}
 
-          {currentView === 'klip' && (
-            <LayarKlip
-              initialProjectNama={activeKlipProject}
-              resetNonce={resetNonce}
-              onClearActiveProject={handleClearActiveProject}
-              currentSource={currentSource}
-              viralMoments={viralMoments}
-              selectedMoment={selectedMoment}
-              onSelectMoment={handleSelectMoment}
-              onUploadFile={handleUploadFile}
-              onLoadYouTubeUrl={handleLoadYouTubeUrl}
-              onAnalysisStateChange={handleAnalysisStateChange}
-              currentTime={currentTime}
-              duration={duration}
-              isPlaying={isPlaying}
-              onTogglePlay={() => setIsPlaying(!isPlaying)}
-              onSeek={(t) => {
-                currentTimeRef.current = t;
-                setCurrentTime(t);
-                if (videoElemRef.current) videoElemRef.current.currentTime = t;
-              }}
-              onReset={() => {
-                currentTimeRef.current = 0;
-                setCurrentTime(0);
-                if (videoElemRef.current) videoElemRef.current.currentTime = 0;
-              }}
-              reframingState={reframingState}
-              activeMode={activeMode}
-              onSetMode={(m) => setActiveMode(m)}
-              isKalmanEnabled={isKalmanEnabled}
-              onToggleKalman={() => setIsKalmanEnabled(!isKalmanEnabled)}
-              showOverlays={showOverlays}
-              onToggleOverlays={() => setShowOverlays(!showOverlays)}
-              isSafeZoneEnabled={isSafeZoneEnabled}
-              onToggleSafeZone={() => setIsSafeZoneEnabled(!isSafeZoneEnabled)}
-              activeStyle={activeStyle}
-              onSetStyle={(st) => {
-                setActiveStyle(st);
-                subtitleEngine.setStyle(st);
-              }}
-              fontSize={fontSize}
-              onSetFontSize={(sz) => setFontSize(sz)}
-              canvas9x16Ref={canvas9x16Ref}
-              source16x9Ref={source16x9Ref}
-              activeTargets={activeTargets}
-              currentSegment={subtitleEngine.getCurrentSegment(currentTime).segment}
-              segments={segments}
-              onUpdateWord={handleUpdateWord}
-              onExportVideo={handleExportVideo}
-              isExporting={isExporting}
-              exportProgress={exportProgress}
-              onExportSRT={handleExportSRT}
-              telemetry={telemetry}
-            />
-          )}
+          <Suspense
+            fallback={
+              <div className="flex-1 flex items-center justify-center bg-[#0f0f10] text-xs font-mono text-zinc-400">
+                Memuat ruang kerja...
+              </div>
+            }
+          >
+            {currentView === 'klip' && (
+              <LayarKlip
+                initialProjectNama={activeKlipProject}
+                resetNonce={resetNonce}
+                onClearActiveProject={handleClearActiveProject}
+                currentSource={currentSource}
+                viralMoments={viralMoments}
+                selectedMoment={selectedMoment}
+                onSelectMoment={handleSelectMoment}
+                onUploadFile={handleUploadFile}
+                onLoadYouTubeUrl={handleLoadYouTubeUrl}
+                onAnalysisStateChange={handleAnalysisStateChange}
+                currentTime={currentTime}
+                duration={duration}
+                isPlaying={isPlaying}
+                onTogglePlay={() => setIsPlaying(!isPlaying)}
+                onSeek={(t) => {
+                  currentTimeRef.current = t;
+                  setCurrentTime(t);
+                  if (videoElemRef.current) videoElemRef.current.currentTime = t;
+                }}
+                onReset={() => {
+                  currentTimeRef.current = 0;
+                  setCurrentTime(0);
+                  if (videoElemRef.current) videoElemRef.current.currentTime = 0;
+                }}
+                reframingState={reframingState}
+                activeMode={activeMode}
+                onSetMode={(m) => setActiveMode(m)}
+                isKalmanEnabled={isKalmanEnabled}
+                onToggleKalman={() => setIsKalmanEnabled(!isKalmanEnabled)}
+                showOverlays={showOverlays}
+                onToggleOverlays={() => setShowOverlays(!showOverlays)}
+                isSafeZoneEnabled={isSafeZoneEnabled}
+                onToggleSafeZone={() => setIsSafeZoneEnabled(!isSafeZoneEnabled)}
+                activeStyle={activeStyle}
+                onSetStyle={(st) => {
+                  setActiveStyle(st);
+                  subtitleEngine.setStyle(st);
+                }}
+                fontSize={fontSize}
+                onSetFontSize={(sz) => setFontSize(sz)}
+                canvas9x16Ref={canvas9x16Ref}
+                source16x9Ref={source16x9Ref}
+                activeTargets={activeTargets}
+                currentSegment={subtitleEngine.getCurrentSegment(currentTime).segment}
+                segments={segments}
+                onUpdateWord={handleUpdateWord}
+                onExportVideo={handleExportVideo}
+                isExporting={isExporting}
+                exportProgress={exportProgress}
+                onExportSRT={handleExportSRT}
+                telemetry={telemetry}
+              />
+            )}
 
-          {currentView === 'motion' && <LayarMotion />}
+            {currentView === 'motion' && <LayarMotion />}
 
-          {currentView === 'riwayat' && (
-            <LayarRiwayat
-              onBukaProyek={(nama) => {
-                setActiveKlipProject(nama);
-                setCurrentView('klip');
-                window.dispatchEvent(new CustomEvent('buka-proyek-klip', { detail: nama }));
-              }}
-              onNavigateKlip={() => setCurrentView('klip')}
-            />
-          )}
+            {currentView === 'riwayat' && (
+              <LayarRiwayat
+                onBukaProyek={(nama) => {
+                  setActiveKlipProject(nama);
+                  setCurrentView('klip');
+                  window.dispatchEvent(new CustomEvent('buka-proyek-klip', { detail: nama }));
+                }}
+                onNavigateKlip={() => setCurrentView('klip')}
+              />
+            )}
 
-          {currentView === 'pengaturan' && (
-            <LayarPengaturan onOpenWizard={() => setIsSettingsModalOpen(true)} />
-          )}
+            {currentView === 'pengaturan' && (
+              <LayarPengaturan onOpenWizard={() => setIsSettingsModalOpen(true)} />
+            )}
+          </Suspense>
         </main>
       </div>
 
       {/* Setup Wizard / Settings Modal */}
-      <ModalPengaturan
-        isOpen={isSettingsModalOpen}
-        onClose={() => setIsSettingsModalOpen(false)}
-        onNavigateKlip={() => setCurrentView('klip')}
-        onNavigateMotion={() => setCurrentView('motion')}
-      />
+      {isSettingsModalOpen && (
+        <Suspense fallback={null}>
+          <ModalPengaturan
+            isOpen={isSettingsModalOpen}
+            onClose={() => setIsSettingsModalOpen(false)}
+            onNavigateKlip={() => setCurrentView('klip')}
+            onNavigateMotion={() => setCurrentView('motion')}
+          />
+        </Suspense>
+      )}
     </div>
   );
 }

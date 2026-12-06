@@ -486,6 +486,14 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
   const [isSavingSkill, setIsSavingSkill] = useState(false);
   const [skillErrorMsg, setSkillErrorMsg] = useState('');
   const skillFileInputRef = React.useRef<HTMLInputElement | null>(null);
+  const [storageInfo, setStorageInfo] = useState<{
+    folder: string;
+    unggahan: { bytes: number; berkas: number };
+    klip: { bytes: number; berkas: number };
+    motion: { bytes: number; berkas: number };
+    total_bytes: number;
+  } | null>(null);
+  const [isCleaningUploads, setIsCleaningUploads] = useState(false);
 
   // Internationalization helper
   const lang = config.bahasa || 'id';
@@ -538,6 +546,46 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
       setIsAlatLoading(false);
     }
   }, []);
+
+  const muatPenyimpanan = useCallback(async () => {
+    try {
+      const res = await fetch('/api/penyimpanan');
+      if (res.ok) {
+        setStorageInfo(await res.json());
+      }
+    } catch {}
+  }, []);
+
+  useEffect(() => {
+    if (activeTab === 'render') {
+      muatPenyimpanan();
+    }
+  }, [activeTab, muatPenyimpanan]);
+
+  const formatMb = (bytes: number = 0) => `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+  const handleBersihkanUnggahan = async () => {
+    setIsCleaningUploads(true);
+    try {
+      const res = await fetch('/api/bersihkan-unggahan', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      if (res.ok) {
+        const d = await res.json();
+        if (d.penyimpanan) setStorageInfo(d.penyimpanan);
+        const freedMb = ((d.dibebaskan_bytes || 0) / (1024 * 1024)).toFixed(1);
+        setSaveSuccessMsg(
+          lang === 'en'
+            ? `Cleaned ${d.dihapus || 0} temp uploads (${freedMb} MB freed)`
+            : `Membersihkan ${d.dihapus || 0} unggahan sementara (${freedMb} MB bebas)`
+        );
+        setTimeout(() => setSaveSuccessMsg(''), 3500);
+      }
+    } catch {}
+    setIsCleaningUploads(false);
+  };
 
   const muatPemakaian = useCallback(async () => {
     try {
@@ -1966,6 +2014,68 @@ export const LayarPengaturan: React.FC<LayarPengaturanProps> = () => {
                     >
                       CPU
                     </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* Manajemen Penyimpanan Lokal */}
+              <div className="studio-card p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-semibold text-zinc-900 dark:text-zinc-100">
+                      {lang === 'en' ? 'Local Storage Manager' : 'Manajemen Penyimpanan Lokal'}
+                    </h4>
+                    <p className="text-[11px] text-zinc-600 dark:text-zinc-400 mt-0.5">
+                      {lang === 'en'
+                        ? 'Clear temporary uploaded raw videos without touching saved clip or motion projects.'
+                        : 'Bersihkan berkas video mentah unggahan sementara tanpa menghapus proyek klip maupun motion.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleBersihkanUnggahan}
+                    disabled={isCleaningUploads || !storageInfo || storageInfo.unggahan.berkas === 0}
+                    className="px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-[#19191b] dark:hover:bg-[#232325] text-zinc-800 dark:text-zinc-200 border border-zinc-300 dark:border-white/[0.1] text-xs font-medium transition-colors cursor-pointer disabled:opacity-45 shrink-0 self-start sm:self-center"
+                  >
+                    {isCleaningUploads
+                      ? (lang === 'en' ? 'Cleaning...' : 'Membersihkan...')
+                      : (lang === 'en' ? 'Clear temp uploads' : 'Bersihkan unggahan')}
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs font-mono tabular-nums">
+                  <div className="p-3 rounded-lg bg-zinc-50 dark:bg-[#0f0f10] border border-zinc-200 dark:border-white/[0.06]">
+                    <div className="text-[11px] font-sans text-zinc-500 dark:text-zinc-400">
+                      {lang === 'en' ? 'Temp Uploads' : 'Unggahan Sementara'}
+                    </div>
+                    <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100 mt-1">
+                      {storageInfo ? formatMb(storageInfo.unggahan.bytes) : '—'}
+                    </div>
+                    <div className="text-[10px] text-zinc-500 mt-0.5">
+                      {storageInfo ? `${storageInfo.unggahan.berkas} berkas` : 'Memuat...'}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-lg bg-zinc-50 dark:bg-[#0f0f10] border border-zinc-200 dark:border-white/[0.06]">
+                    <div className="text-[11px] font-sans text-zinc-500 dark:text-zinc-400">
+                      {lang === 'en' ? 'Clip Projects' : 'Proyek Klip'}
+                    </div>
+                    <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100 mt-1">
+                      {storageInfo ? formatMb(storageInfo.klip.bytes) : '—'}
+                    </div>
+                    <div className="text-[10px] text-zinc-500 mt-0.5">
+                      {storageInfo ? `${storageInfo.klip.berkas} berkas` : 'Memuat...'}
+                    </div>
+                  </div>
+                  <div className="p-3 rounded-lg bg-zinc-50 dark:bg-[#0f0f10] border border-zinc-200 dark:border-white/[0.06]">
+                    <div className="text-[11px] font-sans text-zinc-500 dark:text-zinc-400">
+                      {lang === 'en' ? 'Motion Projects' : 'Proyek Motion'}
+                    </div>
+                    <div className="text-sm font-medium text-zinc-900 dark:text-zinc-100 mt-1">
+                      {storageInfo ? formatMb(storageInfo.motion.bytes) : '—'}
+                    </div>
+                    <div className="text-[10px] text-zinc-500 mt-0.5">
+                      {storageInfo ? `${storageInfo.motion.berkas} berkas` : 'Memuat...'}
+                    </div>
                   </div>
                 </div>
               </div>

@@ -43,6 +43,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     label: 'AI: lokal',
     desc: 'Gratis, tanpa kunci. Ganti di Pengaturan AI.',
   });
+  const [localNotice, setLocalNotice] = useState<string>('');
 
   useEffect(() => {
     const muatAi = async () => {
@@ -261,13 +262,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <button
             type="button"
-            onClick={() => alert('Clip.in berjalan dalam mode lokal.')}
+            onClick={() => {
+              setLocalNotice('Clip.in berjalan lokal. Tutup jendela untuk berhenti.');
+              window.setTimeout(() => setLocalNotice(''), 3500);
+            }}
             className="w-full flex items-center gap-2 text-xs text-zinc-400 hover:text-rose-400 transition-colors py-1.5 px-2 rounded-lg hover:bg-white/[0.04]"
           >
             <Power className="w-3.5 h-3.5" />
             <span>Matikan Clip.in</span>
           </button>
         </div>
+
+        {localNotice && (
+          <div className="px-2.5 py-2 rounded-lg bg-[#19191b] border border-white/[0.1] text-[11px] text-zinc-300 leading-snug">
+            {localNotice}
+          </div>
+        )}
 
         <div className="px-2 text-[11px] text-zinc-500">
           Clip.in Studio Lokal

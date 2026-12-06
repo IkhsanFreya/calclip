@@ -353,8 +353,14 @@ def status_ai() -> dict:
     return out
 
 
-def info_hardware() -> dict:
-    """Deteksi encoder video terbaik untuk akselerasi ekspor."""
+_HW_CACHE = {"ts": 0.0, "data": None}
+
+
+def info_hardware(force: bool = False) -> dict:
+    """Deteksi encoder video terbaik untuk akselerasi ekspor (dengan cache 60 dtk)."""
+    now = time.time()
+    if not force and _HW_CACHE["data"] is not None and (now - _HW_CACHE["ts"] < 60):
+        return _HW_CACHE["data"]
     try:
         sys.path.insert(0, str(KLIP))
         import klip
@@ -365,11 +371,14 @@ def info_hardware() -> dict:
             "h264_amf": "AMD AMF (GPU Cepat)",
             "libx264": "CPU (Kompatibel 100% Semua Laptop)",
         }
-        return {
+        res = {
             "encoder": enc_nama,
             "label": labels.get(enc_nama, enc_nama),
             "is_gpu": enc_nama != "libx264"
         }
+        _HW_CACHE["data"] = res
+        _HW_CACHE["ts"] = now
+        return res
     except Exception as e:
         return {"encoder": "libx264", "label": "CPU (Standar)", "is_gpu": False, "galat": str(e)}
 
@@ -2022,12 +2031,76 @@ def daftar_proyek() -> list[dict]:
     return sorted(out, key=lambda x: x["nama"], reverse=True)[:50]
 
 
-def cek_sistem() -> dict:
-    return {"uv": bool(PY_BUNDEL or os.environ.get("STUDIO_UV") or shutil.which("uv") or (Path.home() / ".local/bin/uv").exists()),
-            "node": bool(shutil.which("node") or Path("/usr/local/bin/node").exists()),
-            "mac": sys.platform == "darwin", "win": os.name == "nt", "data": str(DATA),
-            "cli": {n: bool(cari_cli(n)) for n in ("claude", "codex", "opencode")},
-            "voxcpm": voxcpm_terpasang(), "referensi": ref_suara().name if ref_suara() else ""}
+_SISTEM_CACHE = {"ts": 0.0, "data": None}
+
+
+def cek_sistem(force: bool = False) -> dict:
+    now = time.time()
+    if not force and _SISTEM_CACHE["data"] is not None and (now - _SISTEM_CACHE["ts"] < 30):
+        return _SISTEM_CACHE["data"]
+    res = {"uv": bool(PY_BUNDEL or os.environ.get("STUDIO_UV") or shutil.which("uv") or (Path.home() / ".local/bin/uv").exists()),
+           "node": bool(shutil.which("node") or Path("/usr/local/bin/node").exists()),
+           "mac": sys.platform == "darwin", "win": os.name == "nt", "data": str(DATA),
+           "cli": {n: bool(cari_cli(n)) for n in ("claude", "codex", "opencode")},
+           "voxcpm": voxcpm_terpasang(), "referensi": ref_suara().name if ref_suara() else ""}
+    _SISTEM_CACHE["data"] = res
+    _SISTEM_CACHE["ts"] = now
+    return res
+
+
+def _ukur_folder(folder: Path) -> dict:
+    total_bytes = 0
+    jumlah_berkas = 0
+    if folder.is_dir():
+        for root, _, files in os.walk(folder):
+            for fn in files:
+                fp = Path(root) / fn
+                try:
+                    if not fp.is_symlink():
+                        total_bytes += fp.stat().st_size
+                        jumlah_berkas += 1
+                except OSError:
+                    pass
+    return {"bytes": total_bytes, "berkas": jumlah_berkas}
+
+
+def info_penyimpanan() -> dict:
+    unggahan = _ukur_folder(DATA / "unggahan")
+    klip_dir = _ukur_folder(DATA / "klip")
+    motion_dir = _ukur_folder(DATA / "motion")
+    return {
+        "folder": str(DATA),
+        "unggahan": unggahan,
+        "klip": klip_dir,
+        "motion": motion_dir,
+        "total_bytes": unggahan["bytes"] + klip_dir["bytes"] + motion_dir["bytes"],
+    }
+
+
+def bersihkan_unggahan() -> dict:
+    """Hapus berkas video mentah sementara di DATA/unggahan tanpa menyentuh proyek klip/motion."""
+    target = (DATA / "unggahan").resolve()
+    dihapus = 0
+    dibebaskan = 0
+    if target.is_dir():
+        for item in list(target.iterdir()):
+            try:
+                rp = item.resolve()
+                if target not in rp.parents:
+                    continue
+                if item.is_file() or item.is_symlink():
+                    sz = item.stat().st_size if item.is_file() else 0
+                    item.unlink()
+                    dihapus += 1
+                    dibebaskan += sz
+            except OSError:
+                pass
+    return {
+        "ok": True,
+        "dihapus": dihapus,
+        "dibebaskan_bytes": dibebaskan,
+        "penyimpanan": info_penyimpanan(),
+    }
 
 
 # ── HTTP ────────────────────────────────────────────────────────────────────
@@ -2239,6 +2312,11 @@ class H(BaseHTTPRequestHandler):
             self.send_header("Content-Disposition", "inline")
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("X-Content-Type-Options", "nosniff")
+        req_path = urlparse(self.path).path
+        if req_path.startswith(("/assets/", "/font/")):
+            self.send_header("Cache-Control", "public, max-age=31536000, immutable")
+        elif p.name == "index.html":
+            self.send_header("Cache-Control", "no-cache")
         self.send_header("Content-Length", str(akhir - mulai + 1))
         self.send_header("Connection", "keep-alive")
         self.end_headers()
@@ -2308,7 +2386,10 @@ class H(BaseHTTPRequestHandler):
                     daftar = []
                 return self._json({"model": daftar[:300]})
             if jalur == "/api/info-hardware":
-                return self._json(info_hardware())
+                qs = parse_qs(u.query)
+                return self._json(info_hardware(force=bool(qs.get("refresh"))))
+            if jalur == "/api/penyimpanan":
+                return self._json(info_penyimpanan())
             if jalur == "/api/sistem-detail":
                 return self._json(sistem_detail())
             if jalur == "/api/alat-diagnostik":
@@ -2495,6 +2576,8 @@ class H(BaseHTTPRequestHandler):
                 if f.exists() and DATA in f.resolve().parents:
                     buka_folder(f)
                 return self._json({"ok": True})
+            if jalur == "/api/bersihkan-unggahan":
+                return self._json(bersihkan_unggahan())
             self._json({"galat": "tidak ditemukan"}, 404)
         except (ValueError, RuntimeError, json.JSONDecodeError) as e:
             self._json({"galat": str(e)}, 400)

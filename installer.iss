@@ -124,11 +124,11 @@ Source: "package.json"; DestDir: "{app}"; Flags: ignoreversion
 ; Berkas Inti Antarmuka Web Produksi
 Source: "dist\*"; DestDir: "{app}\dist"; Flags: ignoreversion recursesubdirs createallsubdirs
 
-; Mesin Backend & AI Script
-Source: "alat\*"; DestDir: "{app}\alat"; Flags: ignoreversion recursesubdirs createallsubdirs
+; Mesin Backend & AI Script (kecualikan cache webpack/pycache agar installer ramping & cepat)
+Source: "alat\*"; DestDir: "{app}\alat"; Excludes: "*.pyc,*__pycache__*,*\.cache\*,*\.git*"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 ; Python Runtime Mandiri Lengkap (PyWebView, PyTorch/ONNX, Faster-Whisper, FFmpeg)
-Source: "C:\Users\Asus ROG\AppData\Local\Programs\Studio Maliki\python\*"; DestDir: "{app}\python"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "C:\Users\Asus ROG\AppData\Local\Programs\Studio Maliki\python\*"; DestDir: "{app}\python"; Excludes: "*.pyc,*__pycache__*"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 ; Binari Utilitas Eksekusi Mandiri (uv.exe)
 Source: "C:\Users\Asus ROG\AppData\Local\Programs\Studio Maliki\bin\*"; DestDir: "{app}\bin"; Flags: ignoreversion recursesubdirs createallsubdirs

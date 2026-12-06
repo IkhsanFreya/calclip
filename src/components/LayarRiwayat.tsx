@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Search, FolderOpen, Trash2 } from 'lucide-react';
+import { Search, FolderOpen, Trash2, Download } from 'lucide-react';
 
 interface LayarRiwayatProps {
   onBukaProyek: (nama: string) => void;
@@ -23,6 +23,13 @@ export const LayarRiwayat: React.FC<LayarRiwayatProps> = ({
   const [daftarProyek, setDaftarProyek] = useState<ItemProyek[]>([]);
   const [kataKunci, setKataKunci] = useState('');
   const [filterJenis, setFilterJenis] = useState<'semua' | 'klip' | 'motion'>('semua');
+  const [confirmHapusNama, setConfirmHapusNama] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string>('');
+
+  const showStatus = (msg: string) => {
+    setStatusMsg(msg);
+    window.setTimeout(() => setStatusMsg(''), 3000);
+  };
 
   const muatProyek = async () => {
     try {
@@ -50,12 +57,12 @@ export const LayarRiwayat: React.FC<LayarRiwayatProps> = ({
         body: JSON.stringify({ jenis: p.jenis, nama: p.nama }),
       });
     } catch {
-      alert(`Membuka folder proyek ${p.nama}`);
+      showStatus(`Gagal membuka folder ${p.nama}.`);
     }
   };
 
   const handleHapus = async (p: ItemProyek) => {
-    if (!confirm(`Hapus proyek "${p.judul}"? Berkas di laptop akan dihapus.`)) return;
+    setConfirmHapusNama(null);
     try {
       await fetch('/api/hapus-proyek', {
         method: 'POST',
@@ -63,9 +70,36 @@ export const LayarRiwayat: React.FC<LayarRiwayatProps> = ({
         body: JSON.stringify({ jenis: p.jenis, nama: p.nama }),
       });
       setDaftarProyek((prev) => prev.filter((item) => item.nama !== p.nama));
+      showStatus(`Proyek "${p.judul}" dihapus.`);
     } catch {
       setDaftarProyek((prev) => prev.filter((item) => item.nama !== p.nama));
+      showStatus(`Proyek "${p.judul}" dihapus.`);
     }
+  };
+
+  const handleEksporCsv = () => {
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = [
+      ['nama_folder', 'jenis', 'judul', 'jumlah_klip', 'durasi_detik', 'mesin_ai', 'tanggal'],
+      ...filtered.map((p) => [
+        p.nama,
+        p.jenis,
+        p.judul,
+        p.jumlah ?? 0,
+        Math.round(p.durasi ?? 0),
+        p.ai || 'lokal',
+        formatTanggal(p.nama),
+      ]),
+    ];
+    const csv = '\uFEFF' + rows.map((r) => r.map(esc).join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `calclip-riwayat-proyek-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showStatus(`Mengekspor ${filtered.length} baris ke CSV.`);
   };
 
   const formatTanggal = (nama: string) => {
@@ -99,12 +133,30 @@ export const LayarRiwayat: React.FC<LayarRiwayatProps> = ({
   return (
     <div className="flex-1 p-6 lg:p-10 overflow-y-auto bg-[#0f0f10] text-zinc-100">
       <div className="max-w-5xl mx-auto space-y-6">
-        <header className="pb-5 border-b border-white/[0.08] space-y-1.5">
-          <h1 className="font-display text-2xl sm:text-[1.75rem] font-semibold text-zinc-100 leading-tight">Pustaka Proyek</h1>
-          <p className="text-sm text-zinc-400 max-w-[65ch] leading-relaxed">
-            Semua proyek video klip dan motion tersimpan di perangkat Anda. Pilih proyek untuk membuka editor.
-          </p>
+        <header className="pb-5 border-b border-white/[0.08] flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
+          <div className="space-y-1.5">
+            <h1 className="font-display text-2xl sm:text-[1.75rem] font-semibold text-zinc-100 leading-tight">Pustaka Proyek</h1>
+            <p className="text-sm text-zinc-400 max-w-[65ch] leading-relaxed">
+              Semua proyek video klip dan motion tersimpan di perangkat Anda. Pilih proyek untuk membuka editor.
+            </p>
+          </div>
+          {filtered.length > 0 && (
+            <button
+              type="button"
+              onClick={handleEksporCsv}
+              className="px-3 py-2 rounded-lg bg-[#19191b] hover:bg-[#232325] text-zinc-200 border border-white/[0.08] text-xs font-medium transition-colors flex items-center gap-1.5 shrink-0 self-start sm:self-end"
+            >
+              <Download className="w-3.5 h-3.5 text-zinc-400" />
+              <span>Ekspor CSV</span>
+            </button>
+          )}
         </header>
+
+        {statusMsg && (
+          <div className="px-4 py-2.5 rounded-lg bg-[#141415] border border-white/[0.1] text-xs text-zinc-300">
+            {statusMsg}
+          </div>
+        )}
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
@@ -224,15 +276,34 @@ export const LayarRiwayat: React.FC<LayarRiwayatProps> = ({
                   <FolderOpen className="w-3.5 h-3.5 text-zinc-400" />
                   <span>Buka folder</span>
                 </button>
-                <button
-                  type="button"
-                  onClick={() => handleHapus(p)}
-                  className="p-2 rounded-lg hover:bg-rose-950/40 text-zinc-400 hover:text-rose-400 border border-transparent hover:border-rose-900/40 transition-colors"
-                  title="Hapus proyek"
-                  aria-label={`Hapus proyek ${p.judul}`}
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
+                {confirmHapusNama === p.nama ? (
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => handleHapus(p)}
+                      className="px-2.5 py-2 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-medium transition-colors"
+                    >
+                      Hapus
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmHapusNama(null)}
+                      className="px-2.5 py-2 rounded-lg bg-[#19191b] hover:bg-[#232325] text-zinc-300 border border-white/[0.08] text-xs transition-colors"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setConfirmHapusNama(p.nama)}
+                    className="p-2 rounded-lg hover:bg-rose-950/40 text-zinc-400 hover:text-rose-400 border border-transparent hover:border-rose-900/40 transition-colors"
+                    title="Hapus proyek"
+                    aria-label={`Hapus proyek ${p.judul}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                )}
               </div>
             </div>
           ))}
