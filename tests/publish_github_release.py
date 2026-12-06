@@ -78,8 +78,9 @@ Silakan unduh berkas aplikasi resmi pada daftar **Assets** di bawah:
 - **Shot Transisi Otomatis**: Transisi otomatis antara layar penuh 9:16 (saat menyorot 1 pembicara) dan Split 2 Layar (saat kamera melebar memperlihatkan 2 orang pembicara).
 - **Backend Face & Speaker Clustering**: Pelacakan cerdas via endpoint `/api/deteksi-podcast` dan `/api/deteksi-facecam`.
 
-#### ⚡ Render Satuan, Unggah Lokal, & Desain Obsidian Precision Studio
-- **Antarmuka Obsidian Precision Studio:** Pembaruan UI/UX modern di seluruh 5 halaman (`Beranda`, `Klip`, `Motion`, `Riwayat`, `Pengaturan AI`) dengan tipografi *Space Grotesk* & *Plus Jakarta Sans*, tata letak *bento* asimetris *double-bezel*, dukungan **Dark & Light Mode** kontras AA, navigasi keyboard + `:focus-visible`, dan dukungan mobile responsif.
+#### ⚡ Render Satuan, Unggah Lokal, Perbaikan Windows, & Desain Neutral Graphite Studio
+- **Antarmuka Neutral Graphite Studio (`unslop`):** Pembaruan UI/UX tenang & presisi di seluruh 5 halaman (`Beranda`, `Klip`, `Motion`, `Riwayat`, `Pengaturan AI`) dengan kanvas *graphite* netral (`#0f0f10`), *segmented control* terangkat sehingga aksen cyan fokus ke aksi utama (`Cari momen`, `Render video`), tipografi *Space Grotesk* & *Plus Jakarta Sans*, dukungan **Dark & Light Mode** kontras AA, serta dukungan mobile responsif.
+- **Perbaikan `[WinError 448]` Windows:** Mengganti pembuatan *NTFS symbolic link* pada `sumber.mp4` dengan *hardlink* / salinan langsung serta pemulihan otomatis proyek lama di Windows.
 - **Unggah Video Lokal Stabil:** Penanganan stream berkas lokal (`.mp4`, `.mov`, `.mkv`) via `/api/unggah` dengan pelacakan progres unggah dan dekoding nama berkas aman.
 - **5-Landmark & Confidence Real-Time:** Pelacakan YuNet menyuplai *confidence* per frame dan centering anatomis mata-hidung langsung ke `KalmanFilterLinear2D`.
 - **Paket Portable ZIP (`CalClip-v2.1-Windows-Portable.zip`):** Bundel aplikasi siap jalan tanpa installer `.exe` untuk menghindari blokir heuristik unduhan `.exe` pada Windows Defender.
